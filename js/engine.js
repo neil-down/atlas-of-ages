@@ -14,11 +14,55 @@
       this.keys = {};
       this.joy = { x: 0, y: 0 };
       this.interactEdge = false;
+      this.dashEdge = false;
       this.moveTarget = null; // click-to-move (world px)
       this.t = 0;
       this.particles = [];
+      this.textPops = [];
       this.onInteract = null;
+      // Vendored Kenney CC0 sprites (offline precached): glow/star for
+      // particles and pickups, slash for swing arcs. Guarded: jsdom never
+      // fires onload so sprite() returns null and all call sites fall back
+      // to canvas shapes/emoji. Never throws.
+      this._sprites = {};
+      try {
+        const files = { glow: 'assets/vendor/art/glow.png', slash: 'assets/vendor/art/slash.png', star: 'assets/vendor/art/star.png' };
+        for (const k of Object.keys(files)) {
+          try {
+            const img = new window.Image();
+            img.decoding = 'async';
+            img.src = files[k];
+            this._sprites[k] = img;
+          } catch (e) {}
+        }
+      } catch (e) {}
       this.bind();
+    }
+
+    sprite(k) {
+      try {
+        const img = this._sprites && this._sprites[k];
+        if (img && img.complete && img.naturalWidth > 0) return img;
+      } catch (e) {}
+      return null;
+    }
+
+    // Pre-scaled 64px glow (perf): drawing 512px sources per particle kills
+    // software renderers. Built once on first use after load; all per-frame
+    // glow draws (particles, relics, lantern) share it. Null until loaded.
+    glow64() {
+      try {
+        if (this._glow64) return this._glow64;
+        const g = this.sprite('glow');
+        if (!g) return null;
+        const cv = document.createElement('canvas');
+        cv.width = 64; cv.height = 64;
+        const c2 = cv.getContext('2d');
+        if (!c2) return null;
+        c2.drawImage(g, 0, 0, 64, 64);
+        this._glow64 = cv;
+        return cv;
+      } catch (e) { return null; }
     }
 
     bind() {
@@ -27,7 +71,8 @@
         if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
         if (!e.repeat) {
           this.keys[k] = true;
-          if (k === 'e' || k === 'enter' || k === ' ') this.interactEdge = true;
+          if (k === 'e' || k === 'enter') this.interactEdge = true;
+          if (k === ' ') this.dashEdge = true;
           if (this.onKey) this.onKey(k);
         }
       });
@@ -41,6 +86,45 @@
 
     takeClick() { const c = this._click; this._click = null; return c; }
     takeInteract() { const v = this.interactEdge; this.interactEdge = false; return v; }
+    takeDash() { const v = this.dashEdge; this.dashEdge = false; return v; }
+
+    // Gamepad (built-in Gamepad API, no deps, fully guarded): standard-mapped
+    // left stick / d-pad moves, A(0) interacts, B(1)/RT(7) dashes. Polled in
+    // axis() so keyboard + touch + gamepad compose. jsdom/CI: getGamepads
+    // missing or empty → zero contribution, keyboard-only smoke unaffected.
+    pad() {
+      try {
+        const gps = (navigator.getGamepads && navigator.getGamepads()) || [];
+        for (const gp of gps) {
+          if (!gp || !gp.connected) continue;
+          const dz = (v) => (Math.abs(v) > 0.25 ? v : 0);
+          let x = 0, y = 0;
+          try {
+            x += dz(gp.axes[0] || 0);
+            y += dz(gp.axes[1] || 0);
+            const b = (i) => !!(gp.buttons[i] && gp.buttons[i].pressed);
+            if (b(14)) x -= 1;
+            if (b(15)) x += 1;
+            if (b(12)) y -= 1;
+            if (b(13)) y += 1;
+            if (b(0) && !this._padA) this.interactEdge = true;
+            if ((b(1) || b(7)) && !this._padB) this.dashEdge = true;
+            this._padA = b(0);
+            this._padB = b(1) || b(7);
+          } catch (e) {}
+          return { x, y };
+        }
+      } catch (e) {}
+      return { x: 0, y: 0 };
+    }
+
+    // Haptics (built-in navigator.vibrate, mobile only, guarded no-op on
+    // desktop/CI): buzz(80) on hurt, (20) pickup, (40) quest. Never throws.
+    buzz(ms) {
+      try {
+        if (navigator.vibrate) navigator.vibrate(ms);
+      } catch (e) {}
+    }
 
     axis() {
       let x = 0, y = 0;
@@ -50,6 +134,10 @@
       if (k['w'] || k['arrowup']) y -= 1;
       if (k['s'] || k['arrowdown']) y += 1;
       x += this.joy.x; y += this.joy.y;
+      try {
+        const gp = this.pad();
+        x += gp.x; y += gp.y;
+      } catch (e) {}
       const m = Math.hypot(x, y);
       if (m > 1) { x /= m; y /= m; }
       return { x, y };
@@ -103,6 +191,44 @@
         p.life -= p.decay * dt;
         if (p.life <= 0) ps.splice(i, 1);
       }
+      // floating damage numbers: rise 40px/s, fade over 0.9s
+      for (let i = this.textPops.length - 1; i >= 0; i--) {
+        const t = this.textPops[i];
+        t.y -= 40 * dt;
+        t.life -= dt;
+        if (t.life <= 0) this.textPops.splice(i, 1);
+      }
+    }
+
+    textPop(x, y, str, color) {
+      try {
+        this.textPops.push({ x, y, str: String(str), c: color || '#fff', life: 0.9, max: 0.9 });
+        if (this.textPops.length > 30) this.textPops.splice(0, this.textPops.length - 30);
+      } catch (e) {}
+    }
+
+    drawTextPops(cam) {
+      if (!this.textPops || !this.textPops.length) return;
+      const ctx = this.ctx;
+      try {
+        ctx.save();
+        ctx.font = 'bold 13px Georgia, serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        for (const t of this.textPops) {
+          const a = Math.max(0, Math.min(1, t.life / 0.9));
+          ctx.globalAlpha = a;
+          const sx = t.x - cam.x, sy = t.y - cam.y;
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = 'rgba(0,0,0,0.7)';
+          try { ctx.strokeText(t.str, sx, sy); } catch (e) {}
+          ctx.fillStyle = t.c;
+          try { ctx.fillText(t.str, sx, sy); } catch (e) {}
+        }
+        ctx.restore();
+        ctx.globalAlpha = 1;
+        try { ctx.textBaseline = 'alphabetic'; } catch (e) {}
+      } catch (e) {}
     }
 
     tileAt(era, tx, ty) {
@@ -214,58 +340,10 @@
       }
     }
 
-    drawGround(era, cam) {
-      const ctx = this.ctx, ts = T.TILE;
-      const x0 = Math.max(0, Math.floor(cam.x / ts)), y0 = Math.max(0, Math.floor(cam.y / ts));
-      const x1 = Math.min(era.map[0].length - 1, Math.ceil((cam.x + T.W) / ts));
-      const y1 = Math.min(era.map.length - 1, Math.ceil((cam.y + T.H) / ts));
-      for (let ty = y0; ty <= y1; ty++) {
-        for (let tx = x0; tx <= x1; tx++) {
-          const ch = era.map[ty][tx];
-          const px = tx * ts - cam.x, py = ty * ts - cam.y;
-          const alt = (tx + ty) % 2 === 0;
-          if (ch === '~') {
-            ctx.fillStyle = era.water;
-            ctx.fillRect(px, py, ts, ts);
-            ctx.strokeStyle = 'rgba(255,255,255,0.35)';
-            ctx.lineWidth = 1;
-            const w1 = Math.sin(this.t * 2 + tx * 0.8 + ty) * 3;
-            ctx.beginPath();
-            ctx.moveTo(px + 3, py + 8 + w1); ctx.lineTo(px + ts - 3, py + 8 + w1);
-            ctx.moveTo(px + 3, py + 17 - w1); ctx.lineTo(px + ts - 3, py + 17 - w1);
-            ctx.stroke();
-          } else {
-            ctx.fillStyle = alt ? era.ground[0] : era.ground[1];
-            ctx.fillRect(px, py, ts, ts);
-            if (ch === ',' || ch === '*') {
-              ctx.fillStyle = 'rgba(0,0,0,0.12)';
-              ctx.fillRect(px + 5, py + 14, 3, 5);
-              ctx.fillRect(px + 14, py + 10, 3, 6);
-            }
-            if (ch === '*') {
-              ctx.fillStyle = era.accent;
-              const tw = 0.6 + 0.4 * Math.sin(this.t * 3 + tx + ty * 2);
-              ctx.globalAlpha = tw;
-              ctx.fillRect(px + 6, py + 6, 4, 4);
-              ctx.fillRect(px + 15, py + 15, 4, 4);
-              ctx.globalAlpha = 1;
-            }
-            if (ch === 'o') {
-              const p = 0.5 + 0.5 * Math.sin(this.t * 4);
-              ctx.fillStyle = `rgba(190,170,255,${0.25 + p * 0.3})`;
-              ctx.beginPath();
-              ctx.ellipse(px + 12, py + 12, 10, 6, 0, 0, 6.2832);
-              ctx.fill();
-              ctx.strokeStyle = '#c4b5fd';
-              ctx.lineWidth = 2;
-              ctx.beginPath();
-              ctx.ellipse(px + 12, py + 12, 10, 6, 0, 0, 6.2832);
-              ctx.stroke();
-            }
-          }
-        }
-      }
-    }
+    /* Legacy full-redraw path removed in v0.7: the static-layer
+       drawGround above is the live implementation. Keeping a second
+       drawGround here silently overrode it (hiding all props and
+       disabling the static cache), so it must not come back. */
 
     drawProp(era, ch, px, py) {
       const ctx = this.ctx;
@@ -414,11 +492,22 @@
       const ctx = this.ctx;
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
+      let glow = null;
+      try { glow = this.glow64() || this.sprite('glow'); } catch (e) {}
       for (const p of this.particles) {
-        ctx.globalAlpha = Math.max(0, Math.min(1, p.life));
+        const a = Math.max(0, Math.min(1, p.life));
+        ctx.globalAlpha = a;
+        const sx = p.x - cam.x, sy = p.y - cam.y;
+        if (glow) {
+          try {
+            const s = p.r * 6;
+            ctx.drawImage(glow, sx - s / 2, sy - s / 2, s, s);
+            continue;
+          } catch (e) {}
+        }
         ctx.fillStyle = p.c;
         ctx.beginPath();
-        ctx.arc(p.x - cam.x, p.y - cam.y, p.r, 0, 6.2832);
+        ctx.arc(sx, sy, p.r, 0, 6.2832);
         ctx.fill();
       }
       ctx.restore();

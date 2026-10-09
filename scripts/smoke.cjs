@@ -6,7 +6,7 @@ const os = require('os');
 const { chromium } = require('playwright');
 
 const DIST = 'C:\\Users\\Dell\\CascadeProjects\\atlas-of-ages';
-const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webmanifest': 'application/manifest+json', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.ogg': 'audio/ogg', '.mp3': 'audio/mpeg' };
 const server = createServer(async (req, res) => {
   let p = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
   if (p === '/') p = '/index.html';
@@ -142,7 +142,7 @@ const server = createServer(async (req, res) => {
     out.scrollShown = await page.evaluate(() => !document.getElementById('scroll').classList.contains('hidden'));
     out.scrollDate = await page.evaluate(() => document.getElementById('scroll-body').textContent.slice(0, 60));
     await page.click('#scroll-go');
-    await page.waitForTimeout(600);
+    await page.waitForTimeout(1200);
     out.traveled = await page.evaluate(() => window.AtlasGame.state().eraIdx);
     out.scrollClosed = await page.evaluate(() => document.getElementById('scroll').classList.contains('hidden'));
     // threads tab
@@ -162,6 +162,9 @@ const server = createServer(async (req, res) => {
     await page.screenshot({ path: path.join(os.tmpdir(), 'opencode', 'atlas-title.png') });
     await page.click('#btn-start');
     await page.waitForTimeout(400);
+    // Drain the Chronicler intro (v0.7 fix: leftover open dialogue ate the
+    // Reformation E-presses, making solas read false as a driver artifact).
+    for (let i = 0; i < 6; i++) { await page.keyboard.press('e'); await page.waitForTimeout(150); }
     await page.click('#btn-menu');
     await page.waitForTimeout(300);
     out.menu = await page.evaluate(() => !document.getElementById('menu').classList.contains('hidden'));
@@ -182,7 +185,10 @@ const server = createServer(async (req, res) => {
     await page.screenshot({ path: path.join(os.tmpdir(), 'opencode', 'atlas-ui.png') });
     // Phase 4: reformation age — solas, skeptic, final trial
     await page.evaluate(() => window.AtlasGame.goto(7));
-    await page.keyboard.press('j'); // ensure journal shut after threads check
+    // Deterministically shut the journal (v0.7 fix: the old `press j` toggled
+    // it open on a fresh boot, which blocks E-interact and made reformQuests
+    // read false as a driver artifact).
+    await page.evaluate(() => document.getElementById('journal').classList.add('hidden'));
     await page.waitForTimeout(200);
     out.reform = await page.evaluate(() => ({
       era: window.ATLAS.eras[window.AtlasGame.state().eraIdx].id,

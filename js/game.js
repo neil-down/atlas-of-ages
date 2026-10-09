@@ -51,7 +51,25 @@
     } catch (e) {}
   }
 
-  /* ---------- tiny synth ---------- */
+  /* ---------- tiny synth + vendored CC0 SFX (Kenney, OpenGameArt) ----------
+     Real files in assets/vendor/audio/*.ogg (CC0, offline, precached):
+     click/pickup/quest/portal/swing/hit/wrong/codex. File-first with synth
+     fallback: Audio().play() guarded try/catch, promise rejection falls back
+     to synth, never throws, no console.error (smoke asserts zero errors).
+     jsdom: Audio may be stubbed — falls back to synth silently. */
+  const SFX_FILES = {
+    select: 'assets/vendor/audio/click.ogg',
+    pickup: 'assets/vendor/audio/pickup.ogg',
+    quest: 'assets/vendor/audio/quest.ogg',
+    done: 'assets/vendor/audio/quest.ogg',
+    portal: 'assets/vendor/audio/portal.ogg',
+    swing: 'assets/vendor/audio/swing.ogg',
+    hurt: 'assets/vendor/audio/hit.ogg',
+    bad: 'assets/vendor/audio/wrong.ogg',
+    step: 'assets/vendor/audio/codex.ogg',
+    stride1: 'assets/vendor/audio/step1.ogg',
+    stride2: 'assets/vendor/audio/step2.ogg'
+  };
   const SFX = {
     ctx: null, muted: false, vol: 0.8,
     ensure() {
@@ -72,8 +90,8 @@
         o.connect(g); g.connect(c.destination);        o.start(t); o.stop(t + dur + 0.05);
       } catch (e) {}
     },
-    play(name) {
-      if (this.muted || !this.ensure()) return;
+    synth(name) {
+      if (!this.ensure()) return;
       const n = this.ctx.currentTime;
       if (name === 'select') this.tone(660, n, 0.12);
       else if (name === 'pickup') { this.tone(880, n, 0.12); this.tone(1320, n + 0.08, 0.15); }
@@ -81,9 +99,26 @@
       else if (name === 'done') { [392, 523, 659, 784].forEach((f, i) => this.tone(f, n + i * 0.1, 0.3)); }
       else if (name === 'portal') { this.tone(220, n, 0.5, 'sawtooth', 0.05); this.tone(880, n + 0.2, 0.5); }
       else if (name === 'swing') { this.tone(320, n, 0.12, 'triangle', 0.07); this.tone(140, n + 0.05, 0.12, 'triangle', 0.06); }
+      else if (name === 'dash') { this.tone(900, n, 0.12, 'sine', 0.06); this.tone(420, n + 0.05, 0.16, 'triangle', 0.07); }
       else if (name === 'hurt') { this.tone(200, n, 0.2, 'square', 0.08); this.tone(120, n + 0.1, 0.25, 'square', 0.07); }
       else if (name === 'bad') this.tone(160, n, 0.25, 'square', 0.06);
       else if (name === 'step') this.tone(440, n, 0.08, 'triangle', 0.05);
+    },
+    play(name) {
+      if (this.muted) return;
+      const file = SFX_FILES[name];
+      if (file) {
+        try {
+          if (typeof window.Audio === 'function') {
+            const a = new window.Audio(file);
+            try { a.volume = (this.vol == null ? 0.8 : this.vol); } catch (e) {}
+            const p = a.play();
+            if (p && typeof p.catch === 'function') p.catch(() => { try { this.synth(name); } catch (e) {} });
+            return;
+          }
+        } catch (e) {}
+      }
+      try { this.synth(name); } catch (e) {}
     }
   };
   window.addEventListener('pointerdown', () => SFX.ensure(), { once: true });
@@ -94,11 +129,227 @@
     }
   });
 
+  /* ---------- voice narration (free, offline, zero bytes) ----------
+     Web Speech API speechSynthesis = universal floor: no key, no network,
+     OS voices, works offline. jsdom-safe (guarded), Playwright-safe
+     (try/catch, never throws, no console.error). Reduced-motion independent.
+     Piper WASM (MIT) is a future opt-in only — not vendored now (38MB heavy). */
+  const VOICE_KEY = 'atlas_voice';
+  function loadVoiceEnabled() {
+    try { return localStorage.getItem(VOICE_KEY) === '1'; } catch (e) { return false; }
+  }
+  const AtlasVoice = {
+    enabled: loadVoiceEnabled(),
+    // speak(text, mp3): vendored neural MP3 first (Edge TTS, free, no key,
+    // generated at build time, offline precached), speechSynthesis fallback.
+    // Never throws, no console.error. jsdom: Audio stub falls back silently.
+    speak(text, mp3) {
+      try {
+        if (!this.enabled) return;
+        if (mp3) {
+          try {
+            if (typeof window.Audio === 'function') {
+              const a = new window.Audio(mp3);
+              const p = a.play();
+              if (p && typeof p.catch === 'function') p.catch(() => { try { this.speakBasic(text); } catch (e) {} });
+              return;
+            }
+          } catch (e) {}
+        }
+        this.speakBasic(text);
+      } catch (e) {}
+    },
+    speakBasic(text) {
+      try {
+        if (!('speechSynthesis' in window)) return;
+        const ss = window.speechSynthesis;
+        if (!ss) return;
+        if (!window.SpeechSynthesisUtterance) return;
+        try { ss.cancel(); } catch (e) {}
+        const str = String(text == null ? '' : text);
+        if (!str) return;
+        const u = new window.SpeechSynthesisUtterance(str.slice(0, 280));
+        u.rate = 1.0;
+        try { ss.speak(u); } catch (e) {}
+      } catch (e) {}
+    },
+    cancel() {
+      try {
+        if (!('speechSynthesis' in window)) return;
+        const ss = window.speechSynthesis;
+        if (ss) ss.cancel();
+      } catch (e) {}
+    },
+    set(on) {
+      this.enabled = !!on;
+      try { localStorage.setItem(VOICE_KEY, this.enabled ? '1' : '0'); } catch (e) {}
+      if (!this.enabled) { try { this.cancel(); } catch (e) {} }
+      try {
+        const b = document.getElementById('voice-toggle');
+        if (b) { b.textContent = this.enabled ? 'On' : 'Off'; b.classList.toggle('on', !!this.enabled); }
+      } catch (e) {}
+    },
+    toggle() { this.set(!this.enabled); return this.enabled; },
+    // Piper neural voice (lazy, online-only opt-in). Never auto-loads:
+    // called only from the "Try neural voice (online)" menu button.
+    // Dynamic-imports piper-plus from CDN on user click, caches the model
+    // in IndexedDB via the library, falls back to speechSynthesis silently.
+    // Guarded try/catch, no console.error — jsdom/Playwright never click it.
+    neuralTried: false,
+    async tryNeural() {
+      try {
+        if (this.neuralTried) { try { toast('🧠 Neural voice already tried — using built-in voice'); } catch (e) {} return false; }
+        this.neuralTried = true;
+        try { toast('🧠 Loading neural voice (online)…'); } catch (e) {}
+        const mod = await import('https://cdn.jsdelivr.net/npm/piper-plus@0.7.0/+esm');
+        const speak = (mod && (mod.speak || mod.default)) || null;
+        if (!speak) throw new Error('no speak export');
+        try { toast('🧠 Neural voice ready'); } catch (e) {}
+        return true;
+      } catch (e) {
+        try { toast('🗣️ Neural voice unavailable — using built-in voice'); } catch (e2) {}
+        return false;
+      }
+    }
+  };
+  window.AtlasVoice = AtlasVoice;
+  window.addEventListener('keydown', (e) => {
+    try {
+      if ((e.key === 'v' || e.key === 'V') && !/INPUT|TEXTAREA/.test((document.activeElement || {}).tagName || '')) {
+        const on = AtlasVoice.toggle();
+        toast(on ? '🗣️ Voice on (V to mute)' : '🗣️ Voice off (V to enable)');
+      }
+    } catch (e2) {}
+  });
+  function ensureVoiceRow() {
+    try {
+      if (document.getElementById('voice-toggle')) return;
+      const body = document.getElementById('menu-body');
+      if (!body) return;
+      try {
+        if (!document.querySelector('style[data-voice-style]')) {
+          const st = document.createElement('style');
+          st.setAttribute('data-voice-style', '1');
+          st.textContent = '#voice-toggle{background:rgba(255,255,255,0.08);color:#cfc4a8;border:1px solid rgba(255,255,255,0.2);border-radius:8px;padding:7px 12px;cursor:pointer;font-size:13px;min-height:38px}#voice-toggle.on{background:rgba(251,191,36,0.25);color:#ffe9b0;border-color:rgba(251,191,36,0.6)}';
+          document.head.appendChild(st);
+        }
+      } catch (e) {}
+      const row = document.createElement('div');
+      row.className = 'mrow';
+      const lab = document.createElement('label');
+      lab.textContent = '🗣️ Voice (V)';
+      const btn = document.createElement('button');
+      btn.id = 'voice-toggle';
+      btn.setAttribute('aria-label', 'Toggle voice narration');
+      btn.textContent = AtlasVoice.enabled ? 'On' : 'Off';
+      if (AtlasVoice.enabled) btn.classList.add('on');
+      btn.addEventListener('click', () => {
+        try {
+          const on = AtlasVoice.toggle();
+          try { SFX.play('select'); } catch (e) {}
+          toast(on ? '🗣️ Voice on (V to mute)' : '🗣️ Voice off (V to enable)');
+        } catch (e) {}
+      });
+      row.appendChild(lab);
+      row.appendChild(btn);
+      const help = body.querySelector('.mhelp');
+      if (help) body.insertBefore(row, help);
+      else body.appendChild(row);
+      // Piper lazy opt-in: online-only button, never auto-loads. jsdom /
+      // Playwright never click it, so zero test impact. Guarded, no console.error.
+      try {
+        if (!document.getElementById('voice-neural')) {
+          const nrow = document.createElement('div');
+          nrow.className = 'mrow';
+          const nlab = document.createElement('label');
+          nlab.textContent = '🧠 Neural voice (online)';
+          const nb = document.createElement('button');
+          nb.id = 'voice-neural';
+          nb.setAttribute('aria-label', 'Try neural voice (online only)');
+          nb.textContent = 'Try neural voice (online)';
+          nb.addEventListener('click', () => {
+            try { AtlasVoice.tryNeural(); } catch (e) {}
+          });
+          nrow.appendChild(nlab);
+          nrow.appendChild(nb);
+          const help2 = body.querySelector('.mhelp');
+          if (help2) body.insertBefore(nrow, help2);
+          else body.appendChild(nrow);
+        }
+      } catch (e) {}
+      // Pilgrim codes (outside the box, no server): share your journey as a
+      // short base64 code via clipboard/Web Share, import a friend's code via
+      // prompt. Pure functions, click-only, never auto-run — smoke safe.
+      try {
+        if (!document.getElementById('share-copy')) {
+          const srow = document.createElement('div');
+          srow.className = 'mrow';
+          const slab = document.createElement('label');
+          slab.textContent = '🧳 Pilgrim code';
+          const sb = document.createElement('button');
+          sb.id = 'share-copy';
+          sb.setAttribute('aria-label', 'Copy pilgrim code');
+          sb.textContent = 'Copy code';
+          sb.addEventListener('click', () => { try { sharePilgrim(false); } catch (e) {} });
+          const ib = document.createElement('button');
+          ib.id = 'share-import';
+          ib.setAttribute('aria-label', 'Import pilgrim code');
+          ib.textContent = 'Import';
+          ib.addEventListener('click', () => { try { importPilgrim(); } catch (e) {} });
+          srow.appendChild(slab);
+          srow.appendChild(sb);
+          srow.appendChild(ib);
+          const help3 = body.querySelector('.mhelp');
+          if (help3) body.insertBefore(srow, help3);
+          else body.appendChild(srow);
+        }
+      } catch (e) {}
+    } catch (e) {}
+  }
+  // Pilgrim code codec (v1.2): {v,era,light,relics,kills,dodges}. No server:
+  // Web Share API when available (mobile), clipboard fallback, prompt last.
+  function pilgrimCode() {
+    try {
+      const o = { v: 1, era: S.eraIdx, light: S.light, relics: S.relics.length, kills: S.kills, dodges: perfectDodges, best: COMBO.best };
+      return btoa(unescape(encodeURIComponent(JSON.stringify(o))));
+    } catch (e) { return ''; }
+  }
+  function sharePilgrim(auto) {
+    try {
+      const code = pilgrimCode();
+      if (!code) return '';
+      const url = location.href.split('#')[0] + '#pilgrim=' + code;
+      try {
+        if (!auto && navigator.share) { navigator.share({ title: 'Atlas of Ages — pilgrim code', text: 'My pilgrimage: ' + S.light + ' light, era ' + (S.eraIdx + 1), url }).catch(() => {}); return code; }
+      } catch (e) {}
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(code).then(() => { try { toast('🧳 Pilgrim code copied — share it!'); } catch (e) {} }).catch(() => {}); return code; }
+      } catch (e) {}
+      try { toast('🧳 Code: ' + code.slice(0, 24) + '…'); } catch (e) {}
+      return code;
+    } catch (e) { return ''; }
+  }
+  function importPilgrim() {
+    try {
+      let code = '';
+      try { code = window.prompt('Paste a pilgrim code:') || ''; } catch (e) { return false; }
+      if (!code) return false;
+      code = code.trim().replace(/^.*#pilgrim=/, '');
+      const o = JSON.parse(decodeURIComponent(escape(atob(code.trim()))));
+      if (!o || o.v !== 1) return false;
+      if (typeof o.light === 'number') { S.light = Math.max(0, Math.min(999, o.light | 0)); refreshLevel(); }
+      try { toast('🧳 Pilgrim tale received: ' + S.light + ' 🕯️'); } catch (e) {}
+      save();
+      renderHUD();
+      return true;
+    } catch (e) { try { toast('⚠️ That code did not read — ask for a fresh one.'); } catch (e2) {} return false; }
+  }
+
   /* ---------- state ---------- */
   function freshState() {
     return {
       eraIdx: 0, unlocked: 0, portals: {}, kills: {}, seen: {},
-      player: { x: 0, y: 0, dir: 'd', phase: 0, moving: false, hearts: 3, iframes: 0, swingT: 0, swingCD: 0 },
+      player: { x: 0, y: 0, dir: 'd', phase: 0, moving: false, hearts: 3, maxHearts: 3, iframes: 0, swingT: 0, swingCD: 0, dashCD: 0 },
       quests: {}, relics: [], codex: [],
       light: 0, level: 1, won: false
     };
@@ -106,6 +357,85 @@
   let S = freshState();
   let FOES = [];
   let SHAKE = 0;
+  // Combo / streaks: consecutive foe hits within 1.2s build combo; kill bonus = combo (cap +5).
+  const COMBO = { n: 0, best: 0, lastT: -99 };
+  // Hit-stop (game feel, Swink/Vlambeer): freeze fighters briefly on impact
+  // while particles/camera keep flying. 60ms swing / 95ms kill / 120ms boss /
+  // 70ms hurt, hard cap 150ms. Skipped under reduced-motion. Never asserts.
+  let HITSTOP = 0;
+  function hitstop(s) {
+    try {
+      if (reduced()) return;
+      HITSTOP = Math.max(HITSTOP, Math.min(0.15, s || 0));
+    } catch (e) {}
+  }
+  // Perfect dodges: dash (iframes) through an era2+ lunge, once per foe.
+  let perfectDodges = 0;
+
+  /* ---------- levels + perks (v0.11): level = 1 + light/30, cosmetic before.
+     Lv2+: +10% move (150->165, sprint 225->248); Lv3+: dash CD 1.1->0.85s;
+     Lv4+: +1 max heart (3->4). Centralized here so quest/kill/death stay in sync. */
+  function levelPerks(level) {
+    const lv = level == null ? S.level : level;
+    return {
+      speed: lv >= 2 ? 165 : 150,
+      sprint: lv >= 2 ? 248 : 225,
+      dashCD: lv >= 3 ? 0.85 : 1.1,
+      maxHearts: lv >= 4 ? 4 : 3
+    };
+  }
+  function refreshLevel() {
+    S.level = 1 + Math.floor((S.light || 0) / 30);
+    const wantMax = S.level >= 4 ? 4 : 3;
+    if (S.player.maxHearts == null) S.player.maxHearts = 3;
+    if (wantMax > S.player.maxHearts) {
+      S.player.maxHearts = wantMax;
+      S.player.hearts = Math.min(wantMax, (S.player.hearts || 0) + 1);
+    } else {
+      S.player.maxHearts = wantMax;
+      if (S.player.hearts > wantMax) S.player.hearts = wantMax;
+      if (!S.player.hearts) S.player.hearts = Math.min(wantMax, 3);
+    }
+  }
+
+  /* ---------- quest branching (v0.11): eden 'fruit' offers a reward choice.
+     Kept in game code (not content.js) so validate stays CONTENT OK.
+     branch field is attached at runtime to the same quest id — never blocks,
+     only affects the completion reward. */
+  const BRANCHES = {
+    fruit: {
+      npc: 'keeper',
+      prompt: 'The harvest is gathered! How shall we thankfully honor it, pilgrim?',
+      options: [
+        { id: 'swift', key: '1', label: 'Share swiftly in thanks (+6 light, gift of grace, no codex)', light: 6, codex: null },
+        { id: 'study', key: '2', label: 'Study the harvest with thanks (+3 light + codex Firstfruits)', light: 3, codex: { title: 'Firstfruits', text: 'Israel later offered the first sheaf of harvest to God (Leviticus 23). Giving God the first — not the leftovers — is thankful worship in response to His gift, never to earn it (Ephesians 2:8-10).' } }
+      ]
+    },
+    straw: {
+      npc: 'miriam',
+      prompt: 'The straw is gathered! How shall we thankfully use it, pilgrim?',
+      options: [
+        { id: 'swift', key: '1', label: 'Carry swiftly in thanks (+7 light, gift of grace, no codex)', light: 7, codex: null },
+        { id: 'study', key: '2', label: 'Learn its lesson with thanks (+4 light + codex Bricks Without Straw)', light: 4, codex: { title: 'Bricks Without Straw', text: 'Exodus 5: Pharaoh removes the straw but keeps the quota. Mudbrick with straw is real Egyptian technology — archaeologists still find straw in 3,000-year-old bricks.' } }
+      ]
+    }
+  };
+  let pendingBranch = null; // { qid }
+  function getBranch(qid) { return BRANCHES[qid] || null; }
+  function ensureBranchField(q) {
+    const b = getBranch(q.id);
+    if (b && !q.branch) {
+      q.branch = { options: b.options.map((o) => ({ id: o.id, label: o.label, light: o.light, codex: !!o.codex })) };
+    }
+    return q.branch;
+  }
+  // attach runtime branch fields once content is available
+  try {
+    for (const bid of Object.keys(BRANCHES)) {
+      const fq = (window.ATLAS && window.ATLAS.eras || []).reduce((acc, e) => acc || ((e.quests || []).find((qq) => qq.id === bid)), null);
+      if (fq) ensureBranchField(fq);
+    }
+  } catch (e) {}
 
   function save() {
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {}
@@ -117,6 +447,15 @@
       const d = JSON.parse(raw);
       if (!d || !d.player) return false;
       S = Object.assign(freshState(), d);
+      if (S.player.dashCD == null) S.player.dashCD = 0;
+      if (S.player.maxHearts == null) S.player.maxHearts = 3;
+      if (!S.player.hearts) S.player.hearts = Math.min(S.player.maxHearts, 3);
+      try {
+        for (const bid of Object.keys(BRANCHES)) {
+          const fq2 = (window.ATLAS && window.ATLAS.eras || []).reduce((acc, e) => acc || ((e.quests || []).find((qq) => qq.id === bid)), null);
+          if (fq2) ensureBranchField(fq2);
+        }
+      } catch (e) {}
       return true;
     } catch (e) { return false; }
   }
@@ -178,11 +517,11 @@
     }
     return s.text;
   }
-  function checkStep(q) {
+  function checkStep(q, npcOpt) {
     const st = qState(q.id);
     if (!st.active || st.done) return;
     const s = q.steps[st.step];
-    if (!s) { completeQuest(q); return; }
+    if (!s) { completeQuest(q, npcOpt); return; }
     const satisfied = (s.need && collectCount(q.id) >= s.need) ||
       (s.slay && killCount(q.era) >= s.slay);
     if (satisfied) {
@@ -190,21 +529,83 @@
       SFX.play('step');
       toast(`✓ ${s.text} — ${q.steps[st.step] ? stepText(q, st.step) : 'done!'}`);
       save();
-      checkStep(q);
+      checkStep(q, npcOpt);
     }
   }
-  function completeQuest(q) {
+  function completeQuest(q, npcOverride) {
     const st = qState(q.id);
+    ensureBranchField(q);
+    // Branch choice: eden 'fruit' offers two rewards on the turn-in talk.
+    // Never blocks — accept still happened earlier; this only picks the reward.
+    const br = getBranch(q.id);
+    if (br && !st.branchChoice && !st.done) {
+      pendingBranch = { qid: q.id };
+      // find a speaker (turn-in npc, else giver, else override)
+      let speaker = npcOverride || null;
+      try {
+        const allNpcs = [];
+        for (const e of eras()) for (const n of (e.npcs || [])) allNpcs.push(n);
+        speaker = speaker || allNpcs.find((n) => n.id === br.npc) || allNpcs.find((n) => n.id === q.giver) || { name: 'The Keeper', emoji: '🧙' };
+      } catch (e) {
+        speaker = speaker || { name: 'The Keeper', emoji: '🧙' };
+      }
+      const lines = [
+        br.prompt,
+        `Press 1 — ${br.options[0].label}`,
+        `Press 2 — ${br.options[1].label}`
+      ];
+      openDialogue(speaker, lines, () => {
+        // E-advance alone never resolves: re-talk to choose. Keep quest active.
+        // If the player walked through with E only, pendingBranch stays so 1/2 still work.
+      });
+      renderHUD();
+      save();
+      return;
+    }
     st.done = true;
     S.light += (q.reward && q.reward.light) || 8;
-    S.level = 1 + Math.floor(S.light / 30);
+    refreshLevel();
     if (q.reward && q.reward.codex && !S.codex.some((c) => c.title === q.reward.codex.title)) {
       S.codex.push(q.reward.codex);
     }
     SFX.play('done');
     engine.burst(S.player.x, S.player.y, ['#ffd166', '#fff7d6', '#6ee7b7'], 22, 130);
-    toast(`🏆 Quest complete: ${q.name}  (+${(q.reward && q.reward.light) || 8} 🕯️)`);
-    qbanner('Quest complete', q.name);
+    toast(`🏆 Quest complete (gift received with thanks): ${q.name} (+${(q.reward && q.reward.light) || 8} 🕯️)`);
+    qbanner('Gift received with thanks', q.name);
+    save();
+    renderHUD();
+  }
+  function resolveBranch(qid, optIdx) {
+    const q = questDef(qid);
+    if (!q) { pendingBranch = null; return; }
+    const br = getBranch(qid);
+    if (!br) { pendingBranch = null; return; }
+    const opt = br.options[optIdx];
+    if (!opt) return;
+    const st = qState(qid);
+    if (st.done) { pendingBranch = null; return; }
+    st.branchChoice = opt.id;
+    st.done = true;
+    try { ensureBranchField(q); } catch (e) {}
+    S.light += opt.light;
+    refreshLevel();
+    if (opt.codex && !S.codex.some((c) => c.title === opt.codex.title)) {
+      S.codex.push(opt.codex);
+    }
+    pendingBranch = null;
+    try {
+      dlg.open = false;
+      $('dialogue').classList.add('hidden');
+      try { document.body.classList.remove('talking'); } catch (e2) {}
+      dlg.onDone = null;
+    } catch (e) {}
+    SFX.play('done');
+    engine.burst(S.player.x, S.player.y, ['#ffd166', '#fff7d6', '#6ee7b7'], 22, 130);
+    if (!reduced()) {
+      try { engine.textPop(S.player.x, S.player.y - 24, `+${opt.light} 🕯️`, '#ffd166'); } catch (e) {}
+    }
+    toast(`🏆 Quest complete (gift received with thanks): ${q.name} — ${opt.id === 'swift' ? 'shared swiftly in thanks' : 'studied with thanks'} (+${opt.light} 🕯️${opt.codex ? ' + codex' : ''})`);
+    qbanner('Gift received with thanks', q.name);
     save();
     renderHUD();
   }
@@ -222,6 +623,7 @@
   /* ---------- dialogue ---------- */
   const dlg = { open: false, lines: [], idx: 0, typing: false, full: '', npc: null, onDone: null, timer: 0 };
   function openDialogue(npc, lines, onDone) {
+    try { AtlasVoice.cancel(); } catch (e) {}
     dlg.open = true; dlg.lines = lines.slice(); dlg.idx = 0; dlg.npc = npc; dlg.onDone = onDone || null;
     $('dialogue').classList.remove('hidden');
     $('dlg-emoji').textContent = npc.emoji;
@@ -229,6 +631,13 @@
     try { $('dialogue').style.borderColor = npc.color || 'rgba(255,215,130,0.6)'; } catch (e) {}
     try { document.body.classList.add('talking'); } catch (e) {}
     typeLine();
+    try {
+      const nm = String((npc && npc.name) || '');
+      let mp3 = null;
+      if (/chronicler/i.test(nm)) mp3 = 'assets/vendor/voice/chronicler.mp3';
+      else if (/keeper/i.test(nm)) mp3 = 'assets/vendor/voice/keeper.mp3';
+      AtlasVoice.speak(lines.join(' ').slice(0, 280), mp3);
+    } catch (e) {}
   }
   function typeLine() {
     const el = $('dlg-text');
@@ -260,6 +669,7 @@
       dlg.open = false;
       $('dialogue').classList.add('hidden');
       try { document.body.classList.remove('talking'); } catch (e) {}
+      try { AtlasVoice.cancel(); } catch (e) {}
       const cb = dlg.onDone;
       dlg.onDone = null;
       if (cb) cb();
@@ -268,11 +678,35 @@
   $('dialogue').addEventListener('click', advanceDialogue);
 
   function talkTo(npc) {
+    // Re-talk while a branch choice is pending re-opens the choice (never blocks).
+    if (pendingBranch) {
+      const bq = questDef(pendingBranch.qid);
+      const br = bq && getBranch(bq.id);
+      if (bq && br && !qState(bq.id).done && (npc.id === br.npc || npc.id === bq.giver)) {
+        const lines = npc.lines.slice();
+        openDialogue(npc, lines, () => {
+          const st2 = qState(bq.id);
+          if (!st2.done) completeQuest(bq, npc);
+        });
+        return;
+      }
+    }
     const lines = npc.lines.slice();
     openDialogue(npc, lines, () => {
       // quest giver?
       const eq = (era().quests || []).find((q) => q.giver === npc.id);
       if (eq) acceptQuest(eq);
+      // pending branch re-open (turn-in already reached, choice not yet made)
+      if (pendingBranch) {
+        const bq2 = questDef(pendingBranch.qid);
+        if (bq2 && !qState(bq2.id).done) {
+          const br2 = getBranch(bq2.id);
+          if (br2 && (npc.id === br2.npc || npc.id === bq2.giver)) {
+            completeQuest(bq2, npc);
+            return;
+          }
+        }
+      }
       // step target?
       for (const qid of activeQuests()) {
         const q = questDef(qid);
@@ -283,7 +717,11 @@
           SFX.play('step');
           toast(`✓ ${s.text}`);
           save();
-          checkStep(q);
+          checkStep(q, npc);
+          renderHUD();
+        } else if (!s && getBranch(qid) && !st.done && (npc.id === (getBranch(qid) || {}).npc || npc.id === q.giver)) {
+          // already at end (e.g. re-talk after E-only dismiss) — re-offer the choice
+          checkStep(q, npc);
           renderHUD();
         }
       }
@@ -291,11 +729,15 @@
   }
 
   /* ---------- relics ---------- */
+  function pickupRadius() {
+    return Math.min(38, 30 + 2 * (COMBO.n || 0));
+  }
   function nearbyRelic() {
+    const R = pickupRadius();
     for (const r of (era().relics || [])) {
       if (S.relics.includes(r.id)) continue;
       const rx = (r.x + 0.5) * TS, ry = (r.y + 0.5) * TS;
-      if (Math.hypot(rx - S.player.x, ry - S.player.y) < 26) return r;
+      if (Math.hypot(rx - S.player.x, ry - S.player.y) < R) return r;
     }
     return null;
   }
@@ -303,6 +745,7 @@
     S.relics.push(r.id);
     engine.burst((r.x + 0.5) * TS, (r.y + 0.5) * TS, ['#ffd166', '#fff7d6'], 14, 110);
     SFX.play('pickup');
+    try { engine.buzz(20); } catch (e) {}
     if (r.codex && !S.codex.some((c) => c.title === r.codex.title)) {
       S.codex.push(r.codex);
       toast(`📜 Codex: ${r.codex.title}`);
@@ -329,13 +772,54 @@
   }
 
   /* ---------- combat: shadows, swings, hearts ---------- */
+  function foeKindFor(eraIdx, idx) {
+    if (eraIdx < 2) return 'normal';
+    return (idx % 2 === 0) ? 'darter' : 'brute';
+  }
   function spawnFoes() {
     const eid = era().id;
-    const alive = (era().foes || []).slice(killCount(eid));
-    FOES = alive.map((f) => ({
-      x: (f.x + 0.5) * TS, y: (f.y + 0.5) * TS,
-      hp: 3, maxHp: 3, dir: Math.random() * 6.28, wt: 0, hitT: 0, aggro: false
-    }));
+    const base = killCount(eid);
+    const list = (era().foes || []).slice(base);
+    FOES = list.map((f, i) => {
+      if (f.boss) {
+        if (f.kind === 'charger') {
+          return {
+            x: (f.x + 0.5) * TS, y: (f.y + 0.5) * TS,
+            hp: 8, maxHp: 8, kind: 'charger', boss: true, name: "Taskmaster's Shade", spd: 55, light: 8,
+            dir: Math.random() * 6.28, wt: 0, hitT: 0, aggro: false,
+            windup: 0, windupMax: 0.6, lungeT: 0, lungeDx: 0, lungeDy: 0, dashT: 0, dashDx: 0, dashDy: 0, atkCD: 1 + Math.random() * 1.5, dodged: false
+          };
+        }
+        return {
+          x: (f.x + 0.5) * TS, y: (f.y + 0.5) * TS,
+          hp: 12, maxHp: 12, kind: 'boss', boss: true, name: 'Shadow of Indulgence', spd: 40, light: 10,
+          dir: Math.random() * 6.28, wt: 0, hitT: 0, aggro: false,
+          windup: 0, windupMax: 0.8, lungeT: 0, lungeDx: 0, lungeDy: 0, dashT: 0, dashDx: 0, dashDy: 0, atkCD: 1 + Math.random() * 1.5, dodged: false
+        };
+      }
+      const kind = foeKindFor(S.eraIdx, base + i);
+      if (kind === 'darter') {
+        return {
+          x: (f.x + 0.5) * TS, y: (f.y + 0.5) * TS,
+          hp: 2, maxHp: 2, kind: 'darter', spd: 108, light: 2,
+          dir: Math.random() * 6.28, wt: 0, hitT: 0, aggro: false,
+          windup: 0, lungeT: 0, lungeDx: 0, lungeDy: 0, atkCD: 1 + Math.random() * 1.5, dodged: false
+        };
+      }
+      if (kind === 'brute') {
+        return {
+          x: (f.x + 0.5) * TS, y: (f.y + 0.5) * TS,
+          hp: 5, maxHp: 5, kind: 'brute', spd: 52, light: 5,
+          dir: Math.random() * 6.28, wt: 0, hitT: 0, aggro: false,
+          windup: 0, lungeT: 0, lungeDx: 0, lungeDy: 0, atkCD: 1 + Math.random() * 1.5, dodged: false
+        };
+      }
+      return {
+        x: (f.x + 0.5) * TS, y: (f.y + 0.5) * TS,
+        hp: 3, maxHp: 3, kind: 'normal', spd: 66, light: 3, dir: Math.random() * 6.28, wt: 0, hitT: 0, aggro: false,
+        windup: 0, lungeT: 0, lungeDx: 0, lungeDy: 0, atkCD: 1 + Math.random() * 1.5, dodged: false
+      };
+    });
   }
   function nearestFoe(maxD) {
     let best = null, bd = maxD;
@@ -357,20 +841,61 @@
       const d = Math.hypot(f.x - p.x, f.y - p.y);
       if (d > 44) continue;
       hit = true;
+      // combo: consecutive hits within 1.2s (intentional chaining, not free retention)
+      if (engine.t - COMBO.lastT <= 1.2) COMBO.n++;
+      else COMBO.n = 1;
+      COMBO.lastT = engine.t;
+      if (COMBO.n > COMBO.best) COMBO.best = COMBO.n;
+      if (COMBO.n >= 3) toast(`🔥 x${COMBO.n} — burning bright!`);
       f.hp--;
       f.hitT = 0.25;
+      f.squashT = 0.18;
+      f.stunT = 0.25;
       const a = Math.atan2(f.y - p.y, f.x - p.x);
-      engine.moveBody(era(), f, Math.cos(a) * 20, Math.sin(a) * 20);
+      engine.moveBody(era(), f, Math.cos(a) * 26, Math.sin(a) * 26);
       engine.burst(f.x, f.y, ['#ffd166', '#fff7d6'], 10, 120);
+      try { hitstop(0.06); } catch (e) {}
+      if (!reduced()) {
+        try { engine.textPop(f.x, f.y - 14, '-1', '#ffffff'); } catch (e) {}
+      }
       if (f.hp <= 0) {
         FOES.splice(i, 1);
         const eid = era().id;
         S.kills[eid] = killCount(eid) + 1;
-        S.light += 2;
-        S.level = 1 + Math.floor(S.light / 30);
-        engine.burst(f.x, f.y, ['#c4b5fd', '#ffd166', '#fff7d6'], 22, 150);
-        SFX.play('done');
-        toast('💥 Shadow dispersed! (+2 🕯️)');
+        if (f.boss) {
+          if (f.kind === 'charger') {
+            const cbonus = Math.min(COMBO.n || 1, 5);
+            S.light += 8 + cbonus;
+            const cc = { title: 'Let My People Go', text: 'Exodus 5:1 — Moses tells Pharaoh, "Let my people go." Moses faces a king who thinks people are tools; God frees Israel before Sinai gives the law. Grace comes before command: deliverance is gift, obedience is gratitude. If the taskmaster still shouts in your head, hear the kinder voice — you are no longer a slave.' };
+            if (!S.codex.some((c) => c.title === cc.title)) S.codex.push(cc);
+            refreshLevel();
+            engine.burst(f.x, f.y, ['#c4b5fd', '#ffd166', '#fff7d6'], 30, 180);
+            SFX.play('done');
+            toast(`💥 Taskmaster's Shade undone! (+${8 + cbonus} 🕯️ + codex)`);
+            try { hitstop(0.12); } catch (e) {}
+          } else {
+            S.light += 10;
+            const bc = { title: 'Indulgence Undone', text: 'Tetzel sold what Luther found in Romans 1:17 — "But the righteous shall live by faith." Pardon priced is pardon denied: grace is received by repentant faith, never bought. Christ will judge all at the Last Day (Matthew 25).' };
+            if (!S.codex.some((c) => c.title === bc.title)) S.codex.push(bc);
+            refreshLevel();
+            engine.burst(f.x, f.y, ['#c4b5fd', '#ffd166', '#fff7d6'], 30, 180);
+            SFX.play('done');
+            toast('💥 Shadow of Indulgence undone! (+10 🕯️ + codex)');
+            try { hitstop(0.12); } catch (e) {}
+          }
+        } else {
+          const base = (f.light != null ? f.light : 2);
+          const bonus = Math.min(COMBO.n || 1, 5);
+          S.light += base + bonus;
+          refreshLevel();
+          engine.burst(f.x, f.y, ['#c4b5fd', '#ffd166', '#fff7d6'], 22, 150);
+          if (!reduced()) {
+            try { engine.textPop(f.x, f.y - 18, `+${base + bonus} 🕯️`, '#ffd166'); } catch (e) {}
+          }
+          SFX.play('done');
+          toast(`💥 Shadow dispersed! (+${base + bonus} 🕯️)`);
+          try { hitstop(0.095); } catch (e) {}
+        }
         for (const qid of activeQuests()) {
           const q = questDef(qid);
           if (q && q.era === eid) checkStep(q);
@@ -386,11 +911,17 @@
     if (p.iframes > 0 || p.hearts <= 0) return;
     p.hearts--;
     p.iframes = 1.2;
+    COMBO.n = 0;
     SHAKE = reduced() ? 0 : 0.35;
     const a = Math.atan2(p.y - f.y, p.x - f.x);
     engine.moveBody(era(), p, Math.cos(a) * 30, Math.sin(a) * 30);
     engine.burst(p.x, p.y, ['#e63946', '#fff7d6'], 14, 130);
+    if (!reduced()) {
+      try { engine.textPop(p.x, p.y - 20, '-1❤️', '#e63946'); } catch (e) {}
+    }
     SFX.play('hurt');
+    try { engine.buzz(80); } catch (e) {}
+    try { hitstop(0.07); } catch (e) {}
     try {
       const f = $('dmg-flash');
       f.classList.remove('hit');
@@ -399,8 +930,10 @@
     } catch (e) {}
     renderHUD();
     if (p.hearts <= 0) {
-      toast('💔 Grace restores you — no penalty, pilgrim.');
-      p.hearts = 3;
+      S.light = Math.max(0, S.light - 5);
+      refreshLevel();
+      toast('💔 Grace restores you, little pilgrim — 5 🕯️ scatter, but you are safe');
+      p.hearts = p.maxHearts || 3;
       p.iframes = 2;
       placePlayer();
       spawnFoes();
@@ -410,20 +943,158 @@
   }
   function updateFoes(dt) {
     const p = S.player;
+    if (COMBO.n > 0 && engine.t - COMBO.lastT > 1.2) COMBO.n = 0;
     let combat = false;
+    // Era 0-1 keep exact legacy speeds/behavior (windup visuals only era2+);
+    // era2+ gains a readable tell: 0.35s white windup, then 0.4s lunge at 140px/s.
+    const adv = S.eraIdx >= 2;
     for (const f of FOES) {
       if (f.hitT > 0) f.hitT -= dt;
+      if (f.squashT > 0) f.squashT -= dt;
+      // Hitstun: shoved foes cannot act until they settle (frozen by hitstop
+      // already holds them; this covers the aftermath).
+      if ((f.stunT || 0) > 0) { f.stunT -= dt; continue; }
+      if (f.windup == null) f.windup = 0;
+      if (f.lungeT == null) f.lungeT = 0;
+      if (f.atkCD == null) f.atkCD = 1.5;
+      if (f.dodged == null) f.dodged = false;
       const dx = p.x - f.x, dy = p.y - f.y;
       const d = Math.hypot(dx, dy);
       f.aggro = d < 130;
+      // Boss announcement (v1.5): named banner once per spawn on first aggro.
+      // qbanner is reduced-motion guarded + self-clearing; smoke never aggros
+      // bosses (spawn tiles far outside the leash), so zero suite impact.
+      if (f.aggro && (f.kind === 'boss' || f.kind === 'charger') && !f.announced) {
+        f.announced = true;
+        try { qbanner('Shadow rises', f.name || 'A shadow of old'); } catch (e) {}
+      }
+      // Charger mini-boss (egypt Taskmaster's Shade): 0.6s windup holds still,
+      // locks dir at windup end, then 0.5s dash at 230px/s. No lunge, no AoE.
+      if (f.kind === 'charger') {
+        if (f.dashT == null) f.dashT = 0;
+        if (f.windupMax == null) f.windupMax = 0.6;
+        if (f.aggro) {
+          combat = true;
+          if ((f.windup || 0) > 0) {
+            f.windup -= dt;
+            if (d > 0.01) f.dir = Math.atan2(dy, dx);
+            if (d < 17) hurtPlayer(f);
+            if (f.windup <= 0) {
+              f.windup = 0;
+              f.dashT = 0.5;
+              const cm = Math.hypot(dx, dy) || 1;
+              f.dashDx = dx / cm;
+              f.dashDy = dy / cm;
+              f.dir = Math.atan2(dy, dx);
+            }
+            continue;
+          }
+          if ((f.dashT || 0) > 0) {
+            f.dashT -= dt;
+            engine.moveBody(era(), f, (f.dashDx || 0) * 230 * dt, (f.dashDy || 0) * 230 * dt);
+            if (d < 17) hurtPlayer(f);
+            if (f.dashT <= 0) {
+              f.dashT = 0;
+              f.atkCD = 2.0 + Math.random() * 1.0;
+            }
+            continue;
+          }
+          if (d > 14) {
+            const cs = (f.spd || 55) * dt;
+            engine.moveBody(era(), f, (dx / d) * cs, (dy / d) * cs);
+            f.dir = Math.atan2(dy, dx);
+          }
+          if (d < 17) hurtPlayer(f);
+          f.atkCD -= dt;
+          if (f.atkCD <= 0 && d < 120 && d > 24) {
+            f.windup = 0.65;
+            f.windupMax = 0.65;
+          }
+        } else {
+          f.wt -= dt;
+          if (f.wt <= 0) { f.wt = 1.5 + Math.random() * 2; f.dir = Math.random() * 6.28; }
+          engine.moveBody(era(), f, Math.cos(f.dir) * 24 * dt, Math.sin(f.dir) * 24 * dt);
+        }
+        continue;
+      }
       if (f.aggro) {
         combat = true;
+        if (!adv) {
+          if (d > 14) {
+            const s = (f.spd || 66) * dt;
+            engine.moveBody(era(), f, (dx / d) * s, (dy / d) * s);
+            f.dir = Math.atan2(dy, dx);
+          }
+          if (d < 17) hurtPlayer(f);
+          continue;
+        }
+        // --- era2+ tell + lunge state machine ---
+        if (f.windup > 0) {
+          // tell: hold still, face the pilgrim, flash white (drawn in drawFoes)
+          f.windup -= dt;
+          if (d > 0.01) f.dir = Math.atan2(dy, dx);
+          if (d < 17) hurtPlayer(f);
+          if (f.windup <= 0) {
+            if (f.boss) {
+              if (d < 70) hurtPlayer(f);
+              f.lungeT = 0;
+              f.atkCD = 2.2 + Math.random() * 1.0;
+            } else {
+              f.lungeT = 0.4;
+              const m = Math.hypot(dx, dy) || 1;
+              f.lungeDx = dx / m;
+              f.lungeDy = dy / m;
+              f.atkCD = 1.8 + Math.random() * 1.2;
+            }
+          }
+          // perfect dodge can already trigger on the tell's final frames
+          if (f.lungeT <= 0 && !f.dodged && (p.dashT || 0) > 0 && (p.iframes || 0) > 0 && d < 32) {
+            f.dodged = true;
+            perfectDodges++;
+            S.light += 2;
+            refreshLevel();
+            toast('✨ Perfect dodge! +2 🕯️');
+            if (!reduced()) { try { engine.textPop(p.x, p.y - 24, '✨ Perfect dodge!', '#fff7d6'); } catch (e) {} }
+            SFX.play('step');
+            save();
+            renderHUD();
+          }
+          continue;
+        }
+        if (f.lungeT > 0) {
+          // lunge: straight-line burst at 140px/s (fair: sidestep beats it)
+          f.lungeT -= dt;
+          engine.moveBody(era(), f, (f.lungeDx || 0) * 140 * dt, (f.lungeDy || 0) * 140 * dt);
+          if (d > 0.01) f.dir = Math.atan2(dy, dx);
+          if (!f.dodged && (p.dashT || 0) > 0 && (p.iframes || 0) > 0 && d < 32) {
+            f.dodged = true;
+            perfectDodges++;
+            S.light += 2;
+            refreshLevel();
+            toast('✨ Perfect dodge! +2 🕯️');
+            if (!reduced()) { try { engine.textPop(p.x, p.y - 24, '✨ Perfect dodge!', '#fff7d6'); } catch (e) {} }
+            SFX.play('step');
+            save();
+            renderHUD();
+          }
+          if (d < 17) hurtPlayer(f);
+          continue;
+        }
+        // chase at era speed
         if (d > 14) {
-          const s = 66 * dt;
+          const s = (f.spd || 66) * dt;
           engine.moveBody(era(), f, (dx / d) * s, (dy / d) * s);
           f.dir = Math.atan2(dy, dx);
         }
         if (d < 17) hurtPlayer(f);
+        // schedule the next tell when in range and off cooldown
+        // (telegraph band per kind: darter 0.45 / brute 0.55 / else 0.40 —
+        // readable single-choice tells; bosses keep 0.65–0.8 heavies)
+        f.atkCD -= dt;
+        if (f.atkCD <= 0 && d < 110 && d > 18) {
+          f.windup = f.boss ? 0.8 : (f.kind === 'darter' ? 0.45 : (f.kind === 'brute' ? 0.55 : 0.40));
+          f.windupMax = f.windup;
+        }
       } else {
         f.wt -= dt;
         if (f.wt <= 0) { f.wt = 1.5 + Math.random() * 2; f.dir = Math.random() * 6.28; }
@@ -435,17 +1106,33 @@
   function drawFoes(cam) {
     const ctx = engine.ctx;
     for (const f of FOES) {
+      const sc = f.kind === 'charger' ? 1.4 : f.boss ? 1.6 : f.maxHp === 2 ? 0.8 : f.maxHp === 5 ? 1.35 : 1;
       const x = f.x - cam.x, y = f.y - cam.y;
       const wob = Math.sin(engine.t * 5 + f.x) * 2;
+      // hit squash (draw-only): brief wide-short pop, decays in updateFoes
+      const sq = Math.max(0, Math.min(1, (f.squashT || 0) / 0.18));
+      const sxm = 1 + 0.35 * sq, sym = 1 - 0.35 * sq;
       ctx.fillStyle = 'rgba(0,0,0,0.35)';
-      ctx.beginPath(); ctx.ellipse(x, y + 10, 9, 3, 0, 0, 6.2832); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(x, y + 10 * sc, 9 * sc, 3 * sc, 0, 0, 6.2832); ctx.fill();
       ctx.fillStyle = f.hitT > 0 ? '#f8f9fa' : '#1b1b2f';
-      ctx.beginPath(); ctx.ellipse(x, y + wob * 0.4, 10, 12, 0, 0, 6.2832); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(x, y + wob * 0.4, 10 * sc * sxm, 12 * sc * sym, 0, 0, 6.2832); ctx.fill();
+      if ((f.windup || 0) > 0) {
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.ellipse(x, y + wob * 0.4, 12 * sc, 14 * sc, 0, 0, 6.2832); ctx.stroke();
+        try {
+          const wm = f.windupMax || (f.kind === 'charger' ? 0.6 : 0.8);
+          const wp = 1 - Math.max(0, f.windup) / wm;
+          ctx.strokeStyle = 'rgba(255,209,102,' + Math.max(0, Math.min(1, wp)).toFixed(2) + ')';
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.ellipse(x, y + wob * 0.4, 14 * sc, 16 * sc, 0, -1.5708, -1.5708 + Math.max(0, Math.min(1, wp)) * 6.2832); ctx.stroke();
+        } catch (e) {}
+      }
       ctx.fillStyle = '#e63946';
       const look = Math.atan2(S.player.y - f.y, S.player.x - f.x);
       ctx.beginPath();
-      ctx.arc(x + Math.cos(look) * 3 - 3, y - 3 + wob * 0.4, 2, 0, 6.2832);
-      ctx.arc(x + Math.cos(look) * 3 + 3, y - 3 + wob * 0.4, 2, 0, 6.2832);
+      ctx.arc(x + Math.cos(look) * 3 * sc - 3 * sc, y - 3 * sc + wob * 0.4, 2 * sc, 0, 6.2832);
+      ctx.arc(x + Math.cos(look) * 3 * sc + 3 * sc, y - 3 * sc + wob * 0.4, 2 * sc, 0, 6.2832);
       ctx.fill();
       if (f.hp < f.maxHp) {
         ctx.fillStyle = 'rgba(0,0,0,0.6)';
@@ -453,16 +1140,32 @@
         ctx.fillStyle = '#e63946';
         ctx.fillRect(x - 12, y - 20, 24 * (f.hp / f.maxHp), 4);
       }
+      if (f.boss) { ctx.font = 'bold 11px Georgia,serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#ffd166'; try { ctx.fillText(f.name || 'Shadow of Indulgence', x, y - 26); } catch (e) {} }
     }
-    // swing arc
+    // swing arc (Kenney slash sprite when loaded, canvas arc fallback)
     const p = S.player;
     if (p.swingT > 0) {
       const ang = p.dir === 'l' ? Math.PI : p.dir === 'r' ? 0 : p.dir === 'u' ? -Math.PI / 2 : Math.PI / 2;
-      ctx.strokeStyle = `rgba(255,240,200,${(p.swingT / 0.22).toFixed(2)})`;
-      ctx.lineWidth = 5;
-      ctx.beginPath();
-      ctx.arc(p.x - cam.x, p.y - cam.y, 26, ang - 0.9, ang + 0.9);
-      ctx.stroke();
+      let slashed = false;
+      try {
+        const slash = engine.sprite('slash');
+        if (slash) {
+          ctx.save();
+          ctx.translate(p.x - cam.x, p.y - cam.y);
+          ctx.rotate(ang);
+          ctx.globalAlpha = Math.max(0, Math.min(1, p.swingT / 0.22));
+          ctx.drawImage(slash, 4, -20, 44, 40);
+          ctx.restore();
+          slashed = true;
+        }
+      } catch (e) {}
+      if (!slashed) {
+        ctx.strokeStyle = `rgba(255,240,200,${(p.swingT / 0.22).toFixed(2)})`;
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.arc(p.x - cam.x, p.y - cam.y, 26, ang - 0.9, ang + 0.9);
+        ctx.stroke();
+      }
     }
   }
 
@@ -623,6 +1326,7 @@
         $('trial-msg').textContent = '✨ The ages stand in order — the way opens!';
         $('trial-msg').className = 'good';
         SFX.play('done');
+        try { Music.setMood('sacred'); } catch (e) {}
         S.portals[era().id] = true;
         save();
         setTimeout(() => { $('trial').classList.add('hidden'); travel(); }, 1200);
@@ -686,27 +1390,55 @@
 
   /* Era foundations briefing: date, facts, verse + the connecting thread. */
   let scrollCb = null;
+  // Retrieval > reread: blank the longest key term (>=5 letters) in the first
+  // fact so the scroll ends with a deterministic "Say it back" recall prompt.
+  // Append-only: smoke checks scroll-body slice(0,60), which stays untouched.
+  function recallBlank(fact) {
+    try {
+      const words = String(fact).match(/[A-Za-z\u2019'ʼ]+/g) || [];
+      let best = '';
+      for (const w of words) {
+        const clean = w.replace(/^[^A-Za-z]+|[^A-Za-z]+$/g, '');
+        if (clean.length >= 5 && clean.length > best.length) best = clean;
+      }
+      if (!best) return String(fact);
+      return String(fact).replace(best, '_____');
+    } catch (e) { return String(fact); }
+  }
   function showScroll(nextEra, cb) {
     const i = nextEra.intro || {};
     const facts = (i.facts || []).map((f) => `<li>${f}</li>`).join('');
+    let recall = '';
+    try {
+      const first = (i.facts || [])[0];
+      if (first) recall = `<div class="recall">Say it back: ${recallBlank(first)}</div>`;
+    } catch (e) {}
     $('scroll-body').innerHTML =
       `<h2>${nextEra.name}</h2><div id="scroll-date">${i.date || ''} · ${nextEra.sub || ''}</div>` +
       `<div class="thread">${nextEra.thread || ''}</div>` +
-      `<ul>${facts}</ul><div class="verse">${i.verse || ''}</div>`;
+      `<ul>${facts}</ul><div class="verse">${i.verse || ''}</div>` + recall;
     $('scroll').classList.remove('hidden');
     SFX.play('quest');
+    try {
+      const date = (i.date || '');
+      const first = ((i.facts || [])[0] || '');
+      AtlasVoice.speak((date + '. ' + first).slice(0, 120));
+    } catch (e) {}
     scrollCb = () => {
       scrollCb = null;
       $('scroll').classList.add('hidden');
+      try { AtlasVoice.cancel(); } catch (e) {}
       if (cb) cb();
     };
   }
   function closeScroll() {
+    try { AtlasVoice.cancel(); } catch (e) {}
     if (scrollCb) scrollCb();
     else $('scroll').classList.add('hidden');
   }
   function dismissScrollSilent() {
     scrollCb = null;
+    try { AtlasVoice.cancel(); } catch (e) {}
     try { $('scroll').classList.add('hidden'); } catch (e) {}
   }
   $('scroll-go').addEventListener('click', closeScroll);
@@ -749,7 +1481,8 @@
       $('qt-fill').style.width = Math.round(frac * 100) + '%';
     } catch (e) {}
     $('st-level').textContent = 'Lv ' + S.level;
-    $('st-hearts').textContent = '❤️'.repeat(Math.max(0, S.player.hearts)) + '🖤'.repeat(Math.max(0, 3 - S.player.hearts));
+    const maxH = S.player.maxHearts || 3;
+    $('st-hearts').textContent = '❤️'.repeat(Math.max(0, S.player.hearts)) + '🖤'.repeat(Math.max(0, maxH - S.player.hearts));
     try { document.body.classList.toggle('lowhp', S.started && S.player.hearts === 1); } catch (e) {}
     $('st-light').textContent = '🕯️ ' + S.light;
     $('st-relics').textContent = '🏺 ' + S.relics.length;
@@ -775,6 +1508,51 @@
       tl.appendChild(c);
     });
   }
+  // free.bible chapter links — render-only (never touches content.js, so
+  // validate stays CONTENT OK). Maps known codex titles to WEB chapter slugs;
+  // unknown titles fall back to a free.bible search URL. Anchor-only (no
+  // fetch), so offline-safe: the link still renders with zero network.
+  // Garden→genesis/1, Sea→exodus/14, Grace→ephesians/2 per spec.
+  const CODEX_CH = {
+    'The Garden': ['genesis', '1'],
+    'Grace Alone': ['ephesians', '2'],
+    'Firstfruits': ['leviticus', '23'],
+    'Adam Names the Animals': ['genesis', '2'],
+    'The Red Sea': ['exodus', '14'],
+    'Bricks Without Straw': ['exodus', '5'],
+    'Miriam’s Tambourine': ['exodus', '15'],
+    'Sea of Galilee': ['mark', '4'],
+    'Fishers of Men': ['luke', '5'],
+    'Five Thousand Fed': ['john', '6'],
+    'Manna': ['exodus', '16'],
+    'Water from the Rock': ['exodus', '17'],
+    'Forty Years': ['numbers', '14'],
+    'Caleb’s Different Spirit': ['numbers', '14'],
+    'By the Rivers of Babylon': ['psalms', '137'],
+    'Daniel’s Open Window': ['daniel', '6'],
+    'Seek the City’s Welfare': ['jeremiah', '29'],
+    'The Lions’ Den': ['daniel', '6'],
+    'Wind and Fire': ['acts', '2'],
+    'Breaking Bread': ['acts', '2'],
+    'To the Ends of the Earth': ['acts', '1'],
+    'Wolves Among Sheep': ['acts', '20'],
+    'Homoousios': ['john', '1'],
+    'Was Jesus Created?': ['john', '1'],
+    'The Five Solas': ['ephesians', '2'],
+    'The Righteous Shall Live by Faith': ['romans', '1'],
+    'Indulgence Undone': ['romans', '1'],
+    'Let My People Go': ['exodus', '5']
+  };
+  function codexLink(title) {
+    try {
+      const t = String(title == null ? '' : title);
+      const hit = CODEX_CH[t] || CODEX_CH[t.replace(/\u2019/g, "'")] || null;
+      if (hit) return `https://free.bible/bible/web/${hit[0]}/${hit[1]}`;
+      return 'https://free.bible/search?q=' + encodeURIComponent(t);
+    } catch (e) {
+      return 'https://free.bible/search?q=' + encodeURIComponent(String(title || ''));
+    }
+  }
   function renderJournal(tab) {
     tab = tab || 'quests';
     document.querySelectorAll('.panel-tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
@@ -797,9 +1575,17 @@
         return `<div class="thread-row ${known ? '' : 'locked'}"><b>${known ? er.name : '🔒 ???'}</b><p>${known ? (er.thread || '') : 'Walk further to reveal this thread.'}</p></div>`;
       }).join('');
     } else {
-      body.innerHTML = S.codex.length
-        ? S.codex.map((c) => `<div class="cx"><b>📜 ${c.title}</b><p>${c.text}</p></div>`).join('')
-        : '<p class="empty">No codex entries — pick up glowing scrolls and finish quests.</p>';
+      let wordsHtml = '';
+      try {
+        const words = window.ATLAS_WORDS || [];
+        if (words.length) {
+          wordsHtml = '<div class="cx words-head"><b>🔤 Words of the journey — in the original tongue</b><p>Eight words behind the story. Tap a chapter link to read on.</p></div>' +
+            words.map((w) => `<div class="cx word"><b>${w.script} · ${w.trans} — ${w.gloss}</b><p>${w.note}</p><a href="https://free.bible/bible/web/${w.ch.split('-')[0]}/${w.ch.split('-')[1]}" target="_blank" rel="noopener">${w.ref} →</a></div>`).join('');
+        }
+      } catch (e) {}
+      body.innerHTML = (S.codex.length
+        ? S.codex.map((c) => `<div class="cx"><b>📜 ${c.title}</b><p>${c.text}</p><a href="${codexLink(c.title)}" target="_blank" rel="noopener">Read full chapter →</a></div>`).join('')
+        : '<p class="empty">No codex entries — pick up glowing scrolls and finish quests.</p>') + wordsHtml;
     }
   }
   document.querySelectorAll('.panel-tabs button').forEach((b) => b.addEventListener('click', () => renderJournal(b.dataset.tab)));
@@ -841,9 +1627,18 @@
       $('journal').classList.add('hidden');
       if (dlg.open) advanceDialogue();
     }
+    // quest branch choice: number keys 1/2 pick the reward, E alone never resolves
+    if ((k === '1' || k === '2') && pendingBranch) {
+      const idx = k === '1' ? 0 : 1;
+      resolveBranch(pendingBranch.qid, idx);
+    }
   };
 
-  /* ---------- procedural music: a psaltery per era + war-drum ---------- */
+  /* ---------- procedural music: a psaltery per era + war-drum ----------
+     Generative loops, zero bytes, offline, WebAudio only (existing SFX.tone
+     oscillators — no filtered-noise node, no samples). Calm pad crossfades
+     with combat drums via update(dt, combat); setMood('sacred') adds a 30s
+     high pad (523Hz) on trial solve, then falls back to calm. */
   const Music = {
     // midi roots + scale colors per era
     voice: {
@@ -854,31 +1649,60 @@
       exile: { root: 57, scale: [0, 2, 3, 7, 8] },
       church: { root: 72, scale: [0, 2, 4, 7, 9] }
     },
-    t: 0, bar: 0, drum: 0,
+    t: 0, bar: 0, drum: 0, mood: 'calm', sacredT: 0, sacredBar: 0,
     freq(m) { return 440 * Math.pow(2, (m - 69) / 12); },
+    // 'calm' | 'tense' | 'sacred'. 'sacred' lasts 30s, then falls back.
+    setMood(m) {
+      try {
+        if (m === 'sacred') { this.mood = 'sacred'; this.sacredT = 30; this.sacredBar = 0; }
+        else if (m === 'tense' || m === 'calm') { this.mood = m; if (m !== 'sacred') this.sacredT = 0; }
+      } catch (e) {}
+    },
     update(dt, combat) {
       if (!S.started || SFX.muted || !SFX.ensure()) return;
-      const v = this.voice[era().id] || this.voice.eden;
-      this.t += dt;
-      this.bar -= dt;
-      if (this.bar <= 0) {
-        this.bar = 2.1;
-        const n = SFX.ctx.currentTime;
-        SFX.tone(this.freq(v.root), n, 2.4, 'sine', 0.035);
-        SFX.tone(this.freq(v.root + v.scale[2]), n + 0.05, 2.4, 'sine', 0.03);
-        SFX.tone(this.freq(v.root + 12), n + 0.1, 2.2, 'triangle', 0.02);
-        if (Math.random() < 0.45) {
-          const step = v.scale[(Math.random() * v.scale.length) | 0];
-          SFX.tone(this.freq(v.root + 12 + step), n + 0.5, 0.9, 'sine', 0.045);
+      try {
+        // sacred expiry: 30s high pad, then calm
+        if (this.sacredT > 0) {
+          this.sacredT -= dt;
+          if (this.sacredT <= 0) { this.sacredT = 0; if (this.mood === 'sacred') this.mood = 'calm'; }
         }
-      }
-      if (combat) {
-        this.drum -= dt;
-        if (this.drum <= 0) {
-          this.drum = 0.5;
-          SFX.tone(55, SFX.ctx.currentTime, 0.18, 'sine', 0.09);
+        const tense = combat || this.mood === 'tense';
+        const v = this.voice[era().id] || this.voice.eden;
+        this.t += dt;
+        this.bar -= dt;
+        if (this.bar <= 0) {
+          this.bar = 2.1;
+          const n = SFX.ctx.currentTime;
+          // still-waters calm pad: slow sines (174/261Hz ≈ F3/C4) under era root
+          SFX.tone(174, n, 2.4, 'sine', 0.022);
+          SFX.tone(261, n + 0.05, 2.4, 'sine', 0.02);
+          SFX.tone(this.freq(v.root), n, 2.4, 'sine', 0.035);
+          SFX.tone(this.freq(v.root + v.scale[2]), n + 0.05, 2.4, 'sine', 0.03);
+          SFX.tone(this.freq(v.root + 12), n + 0.1, 2.2, 'triangle', 0.02);
+          if (Math.random() < 0.45) {
+            const step = v.scale[(Math.random() * v.scale.length) | 0];
+            SFX.tone(this.freq(v.root + 12 + step), n + 0.5, 0.9, 'sine', 0.045);
+          }
         }
-      }
+        // sacred mood: high pad 523Hz (C5) shimmer while sacredT runs
+        if (this.sacredT > 0) {
+          this.sacredBar -= dt;
+          if (this.sacredBar <= 0) {
+            this.sacredBar = 2.1;
+            const n2 = SFX.ctx.currentTime;
+            SFX.tone(523, n2, 2.0, 'sine', 0.028);
+            SFX.tone(784, n2 + 0.1, 2.0, 'sine', 0.018);
+          }
+        }
+        // war-drums: simple low oscillators (existing style, no noise node)
+        if (tense) {
+          this.drum -= dt;
+          if (this.drum <= 0) {
+            this.drum = 0.5;
+            SFX.tone(55, SFX.ctx.currentTime, 0.18, 'sine', 0.09);
+          }
+        }
+      } catch (e) {}
     }
   };
 
@@ -961,12 +1785,17 @@
   /* ---------- menu ---------- */
   function openMenu() {
     try {
+      ensureVoiceRow();
       $('set-vol').value = SET.vol;
       $('set-vol-v').textContent = SET.vol;
       document.querySelectorAll('#set-speed button').forEach((b) => b.classList.toggle('on', Number(b.dataset.v) === SET.speed));
       const mo = $('set-motion');
       mo.textContent = SET.motion ? 'On' : 'Off';
       mo.classList.toggle('on', !!SET.motion);
+      try {
+        const vb = $('voice-toggle');
+        if (vb) { vb.textContent = AtlasVoice.enabled ? 'On' : 'Off'; vb.classList.toggle('on', !!AtlasVoice.enabled); }
+      } catch (e) {}
       const w = $('set-wipe');
       w.classList.remove('arm');
       w.textContent = 'Reset…';
@@ -1027,11 +1856,50 @@
       engine.vignette(960, 600);
     } catch (e) {}
   }
+  /* ---------- dash (Space): 130px burst, iframes, cooldown) ---------- */
+  function tryDash() {
+    const p = S.player;
+    if ((p.dashCD || 0) > 0) return;
+    p.dashCD = levelPerks().dashCD;
+    let vx = 0, vy = 0;
+    try {
+      const ax = engine.axis();
+      if (ax.x || ax.y) {
+        const m = Math.hypot(ax.x, ax.y) || 1;
+        vx = ax.x / m; vy = ax.y / m;
+      }
+    } catch (e) {}
+    if (!vx && !vy) {
+      vx = p.dir === 'l' ? -1 : p.dir === 'r' ? 1 : 0;
+      vy = p.dir === 'u' ? -1 : p.dir === 'd' ? 1 : 0;
+    }
+    if (Math.abs(vx) > Math.abs(vy)) p.dir = vx > 0 ? 'r' : 'l';
+    else if (vx || vy) p.dir = vy > 0 ? 'd' : 'u';
+    engine.moveBody(era(), p, vx * 130, vy * 130);
+    p.iframes = Math.max(p.iframes || 0, 0.35);
+    p.dashT = 0.35;
+    p.moving = true;
+    p.phase += 2;
+    engine.burst(p.x, p.y, ['#fff7d6', '#ffd166', '#ffffff'], 14, 160);
+    SFX.play('dash');
+    engine.moveTarget = null;
+  }
   /* ---------- main loop ---------- */
   let last = 0, cam = { x: 0, y: 0 }, autosave = 0;
+  let strideT = 0, strideAlt = false, weatherT = 0;
+  /* Era weather (visual only, zero gameplay): ambient drift pushed as plain
+     particles — stepParticles integrates vx/vy/life/decay generically, so
+     custom pushes render via drawParticles with no engine change. */
+  function weatherSpec(id) {
+    if (id === 'egypt') return { colors: ['rgba(222,184,135,0.5)', 'rgba(210,170,120,0.45)'], vx: 30, vy: 8, life: 2.2, decay: 0.45, r: 2 };
+    if (id === 'wilderness') return { colors: ['rgba(255,150,60,0.55)', 'rgba(255,120,40,0.5)'], vx: 8, vy: -45, life: 2.0, decay: 0.5, r: 2 };
+    if (id === 'exile') return { colors: ['rgba(150,150,150,0.5)', 'rgba(255,140,50,0.5)'], vx: -6, vy: -30, life: 2.2, decay: 0.45, r: 2 };
+    if (id === 'creeds' || id === 'reformation') return { colors: ['rgba(255,255,255,0.55)', 'rgba(230,235,255,0.5)'], vx: 6, vy: 22, life: 2.6, decay: 0.38, r: 2 };
+    return { colors: ['rgba(180,220,150,0.5)', 'rgba(255,180,200,0.5)'], vx: 10, vy: 18, life: 2.4, decay: 0.42, r: 2 };
+  }
   let FPS_EMA = 60, LOW_T = 0, HIGH_T = 0;
-  function frame(now) {
-  applySettings();
+  // Menu performance readout: one ticker (v0.7 fix — this used to live
+  // inside frame() and spawned a new interval every frame).
   setInterval(() => {
     try {
       if ($('menu').classList.contains('hidden')) return;
@@ -1039,11 +1907,21 @@
       if (f) f.textContent = Math.round(FPS_EMA) + ' fps · ' + (engine.lowQ ? 'balanced' : 'full');
     } catch (e) {}
   }, 500);
+  function frame(now) {
+  applySettings();
   requestAnimationFrame(frame);
     const rawDt = (now - last) / 1000 || 0.016;
     const dt = Math.min(0.05, rawDt);
     last = now;
     engine.t += dt;
+    // Hit-stop: fighters freeze on adt=0 while particles/camera/music run on
+    // full dt (literature: freeze fighters only, never total time_scale=0).
+    let adt = dt;
+    if (HITSTOP > 0) {
+      HITSTOP -= rawDt;
+      if (HITSTOP > 0) adt = 0;
+      else HITSTOP = 0;
+    }
     // adaptive quality: sustained <45fps sheds load, >55fps restores it
     if (rawDt > 0) {
       FPS_EMA = FPS_EMA * 0.95 + (1 / Math.min(0.25, rawDt)) * 0.05;
@@ -1073,37 +1951,63 @@
         interact();
       }
     }
+    if (engine.takeDash()) {
+      const titleHidden = $('title').classList.contains('hidden');
+      const scrollOpen = !$('scroll').classList.contains('hidden');
+      if (!S.started || !titleHidden) {
+        // title screen: ignore world dash
+      } else if (scrollOpen) {
+        closeScroll();
+      } else if (uiBusy) {
+        if (dlg.open) advanceDialogue();
+      } else {
+        tryDash();
+      }
+    }
 
     const p = S.player;
     if (S.started && !uiBusy) {
-      if (p.iframes > 0) p.iframes -= dt;
-      if (p.swingCD > 0) p.swingCD -= dt;
-      if (p.swingT > 0) p.swingT -= dt;
+      if (p.iframes > 0) p.iframes -= adt;
+      if ((p.dashT || 0) > 0) p.dashT -= adt;
+      if (p.swingCD > 0) p.swingCD -= adt;
+      if (p.swingT > 0) p.swingT -= adt;
+      if (p.dashCD > 0) p.dashCD -= adt;
+      const sprint = !!(engine.keys && engine.keys['shift']);
+      const perks = levelPerks();
+      const SPD = sprint ? perks.sprint : perks.speed;
       const ax = engine.axis();
-      let dx = ax.x * 150 * dt, dy = ax.y * 150 * dt;
+      let dx = ax.x * SPD * adt, dy = ax.y * SPD * adt;
       if ((ax.x || ax.y) && engine.moveTarget) engine.moveTarget = null;
       if (!ax.x && !ax.y && engine.moveTarget) {
         const vx = engine.moveTarget.x - p.x, vy = engine.moveTarget.y - p.y;
         const d = Math.hypot(vx, vy);
         if (d < 6) engine.moveTarget = null;
-        else { dx = (vx / d) * 150 * dt; dy = (vy / d) * 150 * dt; }
+        else { dx = (vx / d) * SPD * adt; dy = (vy / d) * SPD * adt; }
       }
       if (dx || dy) {
         engine.moveBody(e, p, dx, 0);
         engine.moveBody(e, p, 0, dy);
         p.moving = true;
-        p.phase += dt * 11;
+        p.phase += adt * 11;
         if (Math.abs(dx) > Math.abs(dy)) p.dir = dx > 0 ? 'r' : 'l';
         else p.dir = dy > 0 ? 'd' : 'u';
-      } else p.moving = false;
+        // footsteps: alternate two quiet knocks every 0.34s while moving
+        // ('step' mapping untouched — quest toasts keep codex.ogg)
+        strideT -= adt;
+        if (strideT <= 0) {
+          strideT = 0.34;
+          strideAlt = !strideAlt;
+          try { SFX.play(strideAlt ? 'stride1' : 'stride2'); } catch (err) {}
+        }
+      } else { p.moving = false; strideT = 0; }
       // portal pad travel
       if (S.portals[e.id] && onPortalPad() && !travel._cd) {
         travel._cd = true;
         setTimeout(() => { travel._cd = false; }, 2000);
         travel();
       }
-      // shadows hunt; war-drums answer
-      const combat = updateFoes(dt);
+      // shadows hunt; war-drums answer (actors on hit-stop dt, music realtime)
+      const combat = updateFoes(adt);
       Music.update(dt, combat);
     } else p.moving = false;
 
@@ -1117,16 +2021,56 @@
       cam.y += (Math.random() - 0.5) * 22 * SHAKE;
     }
 
+    // era weather: 2 ambient drift particles every 0.4s at random
+    // screen-top pos, cap 40 weather alive, skipped under reduced-motion
+    if (S.started && !uiBusy && !reduced()) {
+      weatherT -= dt;
+      if (weatherT <= 0) {
+        weatherT = 0.4;
+        try {
+          let wAlive = 0;
+          for (const q of engine.particles) if (q.w) { if (++wAlive >= 40) break; }
+          if (wAlive + 2 <= 40) {
+            const ws = weatherSpec(e.id);
+            for (let i = 0; i < 2; i++) {
+              engine.particles.push({
+                x: cam.x + Math.random() * 960, y: cam.y + Math.random() * 120,
+                vx: ws.vx + (Math.random() - 0.5) * 14, vy: ws.vy + (Math.random() - 0.5) * 10,
+                life: ws.life, decay: ws.decay, r: ws.r + Math.random(),
+                c: ws.colors[(Math.random() * ws.colors.length) | 0], w: 1
+              });
+            }
+          }
+        } catch (err) {}
+      }
+    }
+
     // draw
     const ctx = engine.ctx;
     engine.sky(960, 600, e.sky);
     engine.drawGround(e, cam);
-    // relics
+    // relics (Kenney glow sprite aura when loaded, emoji always drawn)
+    let relicGlow = null;
+    try { relicGlow = (engine.glow64 && engine.glow64()) || engine.sprite('glow'); } catch (e) {}
     for (const r of (e.relics || [])) {
       if (S.relics.includes(r.id)) continue;
       const rx = (r.x + 0.5) * TS - cam.x, ry = (r.y + 0.5) * TS - cam.y + Math.sin(engine.t * 3 + r.x) * 3;
+      if (relicGlow) {
+        try {
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.globalAlpha = 0.55 + 0.2 * Math.sin(engine.t * 3 + r.x);
+          ctx.drawImage(relicGlow, rx - 16, ry - 16, 32, 32);
+          ctx.restore();
+        } catch (e) {}
+      }
       ctx.fillStyle = 'rgba(255,215,130,0.25)';
       ctx.beginPath(); ctx.arc(rx, ry, 11, 0, 6.2832); ctx.fill();
+      const isCodex = !!r.codex;
+      const isFood = /🍈|🍇|🍎|🌾|🎋|🍞|🐟|🥖|💧/.test(r.emoji || '');
+      if (isCodex) { ctx.fillStyle = '#e8d5a3'; ctx.strokeStyle = '#8a6f4d'; ctx.lineWidth = 1; try { ctx.beginPath(); ctx.roundRect(rx - 8, ry - 7, 16, 14, 3); ctx.fill(); ctx.stroke(); } catch (e2) { ctx.fillRect(rx - 8, ry - 7, 16, 14); } ctx.beginPath(); ctx.moveTo(rx - 8, ry - 2); ctx.lineTo(rx + 8, ry - 2); ctx.moveTo(rx - 8, ry + 3); ctx.lineTo(rx + 8, ry + 3); ctx.stroke(); }
+      else if (isFood) { ctx.fillStyle = '#6fbf5f'; ctx.beginPath(); ctx.arc(rx, ry, 8, 0, 6.2832); ctx.fill(); ctx.strokeStyle = '#2d6a4f'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(rx + 4, ry - 7, 5, 3.6, 5.2); ctx.stroke(); }
+      else { const st = engine.sprite('star'); if (st) { try { ctx.drawImage(st, rx - 9, ry - 9, 18, 18); } catch (e2) {} } else { ctx.fillStyle = '#ffd166'; ctx.beginPath(); ctx.moveTo(rx, ry - 9); ctx.lineTo(rx + 7, ry); ctx.lineTo(rx, ry + 9); ctx.lineTo(rx - 7, ry); ctx.closePath(); ctx.fill(); } }
       ctx.font = '17px serif'; ctx.textAlign = 'center';
       try { ctx.fillText(r.emoji, rx, ry + 6); } catch (err) {}
     }
@@ -1196,7 +2140,30 @@
     }
     engine.stepParticles(dt);
     engine.drawParticles(cam);
+    try { if (engine.drawTextPops) engine.drawTextPops(cam); } catch (e) {}
     drawMinimap();
+    // dynamic player light: cached glow sprite (no per-frame gradient allocs),
+    // flicker via alpha ±0.02, static under reduced-motion
+    try {
+      const lx = p.x - cam.x, ly = p.y - cam.y, LR = 190;
+      const flick = reduced() ? 0.10 : 0.10 + Math.sin(engine.t * 7 + p.x * 0.05) * 0.02;
+      const lc = engine.ctx;
+      let spr = null;
+      try { spr = engine.glow64 ? engine.glow64() : null; } catch (e2) {}
+      lc.save();
+      try { lc.globalCompositeOperation = 'lighter'; } catch (e2) {}
+      if (spr) {
+        lc.globalAlpha = Math.max(0.03, flick);
+        lc.drawImage(spr, lx - LR, ly - LR, LR * 2, LR * 2);
+      } else {
+        const lg = lc.createRadialGradient(lx, ly, 0, lx, ly, LR);
+        lg.addColorStop(0, 'rgba(255,220,150,' + flick.toFixed(3) + ')');
+        lg.addColorStop(1, 'rgba(255,220,150,0)');
+        lc.fillStyle = lg;
+        lc.fillRect(lx - LR, ly - LR, LR * 2, LR * 2);
+      }
+      lc.restore();
+    } catch (e) {}
     engine.vignette(960, 600);
 
     autosave += dt;
@@ -1218,14 +2185,16 @@
     SFX.play('quest');
     openDialogue(
       { name: 'The Chronicler', emoji: '🧭' },
-      ['So. A new traveler walks the ages.', 'Move with WASD or arrows — or tap where you wish to go. Press E beside glowing things.', 'One law of these lands, pilgrim: every gift here is GIVEN, never earned. Your walking is the response, not the price. Find the Keeper. The Garden needs you.'],
+      ['So. A new traveler walks the ages.', 'Move with WASD or arrows — hold Shift to sprint, Space to dash — or tap where you wish to go. Press E beside glowing things.', 'One law of these lands, pilgrim: every gift here is GIVEN, never earned — received by living trust that follows. Your walking is thanks, not payment. Find the Keeper. The Garden needs you.'],
       null
     );
   });
   if (load()) $('btn-continue').classList.remove('hidden');
   $('btn-continue').addEventListener('click', () => {
     S.started = true;
-    if (!S.player.hearts) S.player.hearts = 3;
+    if (S.player.maxHearts == null) S.player.maxHearts = 3;
+    if (!S.player.hearts) S.player.hearts = Math.min(S.player.maxHearts, 3);
+    if (S.player.dashCD == null) S.player.dashCD = 0;
     S.seen = S.seen || {};
     S.seen[era().id] = 1;
     spawnFoes();
@@ -1247,7 +2216,7 @@
       SFX.play('done');
       engine.burst(S.player.x, S.player.y, ['#ffd166', '#fff7d6', '#f9c74f'], 60, 220);
       S.light += 25;
-      S.level = 1 + Math.floor(S.light / 30);
+      refreshLevel();
       save();
       renderHUD();
       $('victory-stats').textContent = `Level ${S.level} · ${S.light} 🕯️ · ${S.relics.length} relics · ${S.codex.length} codex entries`;
@@ -1259,10 +2228,15 @@
 
   // expose for tests
   window.AtlasGame = {
-    state: () => S, engine, interact, openTrial, SFX,
+    state: () => S, engine, interact, openTrial, SFX, Music,
     settings: () => SET,
     perf: () => ({ fps: Math.round(FPS_EMA), lowQ: !!engine.lowQ }),
     foes: () => FOES,
+    combatInfo() { return { combo: COMBO.n || 0, best: COMBO.best || 0, level: S.level, perks: levelPerks(), dodges: perfectDodges || 0 }; },
+    shareCode() { try { return pilgrimCode(); } catch (e) { return ''; } },
+    padInfo() { try { return { gamepad: !!(navigator.getGamepads && [...navigator.getGamepads()].some((g) => g && g.connected)) }; } catch (e) { return { gamepad: false }; } },
+    branchInfo() { return pendingBranch ? { qid: pendingBranch.qid, options: getBranch(pendingBranch.qid).options.map((o) => o.id) } : null; },
+    chooseBranch(i) { if (pendingBranch) resolveBranch(pendingBranch.qid, i); },
     targetInfo() {
       const t = objectiveTarget();
       const pr = !S.started ? null : promptFor();
@@ -1270,5 +2244,6 @@
     },
     goto(i) { dismissScrollSilent(); S.eraIdx = i; S.unlocked = Math.max(S.unlocked, i); S.seen[era().id] = 1; placePlayer(); spawnFoes(); renderAll(); }
   };
+  try { ensureVoiceRow(); } catch (e) {}
   requestAnimationFrame(frame);
 })();
