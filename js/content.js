@@ -55,13 +55,13 @@ window.ATLAS = {
         { id: 'scroll-eden', x: 19, y: 7, name: 'Scroll of Beginnings', emoji: '📜',
           codex: { title: 'The Garden', text: 'Genesis 1–2: God plants a garden in Eden. Four rivers water it. Adam is placed there "to work it and keep it" — the first job in history was gardening!' } },
         { id: 'scroll-grace', x: 28, y: 18, name: 'Scroll of Grace', emoji: '📜',
-          codex: { title: 'Grace Alone', text: 'Ephesians 2:8-10 — "For by grace you have been saved through faith... not a result of works." The whole Atlas runs on this engine: God gives, we receive, and our walking is gratitude — never payment. (Sola gratia, sola fide.)' } }
+          codex: { title: 'Grace Alone', text: 'Ephesians 2:8-10 — "For by grace you have been saved through faith... not a result of works." The whole Atlas runs on this engine: God gives, we receive by living trust — faith alone, never alone (James 2:17) — and our walking is grateful thanks, never payment. At the Last Day Christ will judge all (Matthew 25; Revelation 20), so receive Him now. (Sola gratia, sola fide.)' } }
       ],
       quests: [
         { id: 'fruit', name: '🍈 First Fruits', giver: 'keeper',
           briefing: 'Gather 3 fruits and bring them to the Keeper.',
           steps: [{ text: 'Gather fruits', need: 3 }, { text: 'Return to the Keeper', talk: 'keeper' }],
-          reward: { light: 10, codex: { title: 'Firstfruits', text: 'Israel later offered the first sheaf of harvest to God (Leviticus 23). Giving God the first — not the leftovers — is one of the oldest acts of worship.' } } },
+          reward: { light: 10, codex: { title: 'Firstfruits', text: 'Israel later offered the first sheaf of harvest to God (Leviticus 23). Giving God the first — not the leftovers — is thankful worship in response to His gift, never to earn it (Ephesians 2:8-10).' } } },
         { id: 'animals', name: '🦁 Name the Animals', giver: 'keeper',
           briefing: 'Greet the Lion, the Dove and the Lamb.',
           steps: [{ text: 'Greet the Lion', talk: 'lion' }, { text: 'Greet the Dove', talk: 'dove' }, { text: 'Greet the Lamb', talk: 'lamb' }, { text: 'Tell the Keeper', talk: 'keeper' }],
@@ -114,7 +114,7 @@ window.ATLAS = {
         'PPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP'
       ],
       playerStart: { x: 5, y: 20 },
-      foes: [{ x: 30, y: 19 }, { x: 12, y: 6 }],
+      foes: [{ x: 30, y: 19 }, { x: 12, y: 6 }, { x: 4, y: 1, boss: true, kind: 'charger' }],
       npcs: [
         { id: 'miriam', x: 10, y: 13, name: 'Miriam', emoji: '👩', color: '#f4a259',
           lines: ['The foreman demands bricks but gives no straw! Gather 4 straw bundles for our people.', 'Hurry — and keep away from the taskmaster’s fire.'],
@@ -155,9 +155,9 @@ window.ATLAS = {
       next: 'galilee',
       thread: 'The seed promised in Eden became a family, then a nation — now enslaved. But God heard their groaning.',
       intro: {
-        date: 'c. 1446 BC',
+        date: 'c. 1446 BC (Bible’s chronology)',
         facts: [
-          'Israel lived in Egypt 430 years — long enough to grow from 70 people into a nation of perhaps two million.',
+          'The Bible records 430 years in Egypt — growing from 70 people into a nation the Bible numbers near two million.',
           'Mudbricks with straw are real Egyptian technology; archaeologists still find straw in 3,000-year-old bricks.',
           'The Red Sea crossing is remembered every year at Passover — the meal Jesus himself ate.'
         ],
@@ -197,7 +197,7 @@ window.ATLAS = {
       foes: [{ x: 28, y: 6 }, { x: 15, y: 21 }],
       npcs: [
         { id: 'peter', x: 32, y: 13, name: 'Peter', emoji: '🎣', color: '#90be6d',
-          lines: ['Our nets are torn and the catch was nothing! Bring me 3 mended nets.', 'The Teacher says we will fish for people. I don’t understand — but I believe.'],
+          lines: ['Our nets are torn and the catch was nothing! Bring me 3 mended nets.', 'The Teacher says we will fish for people. I don’t fully understand — but I trust Him and follow.'],
           quest: 'nets' },
         { id: 'teacher', x: 10, y: 19, name: 'The Teacher', emoji: '✨', color: '#f9c74f',
           lines: ['Blessed are the curious, for they shall discover.', 'A crowd gathers and they are hungry. Bring 5 baskets — loaves and fishes — and watch.'],
@@ -239,7 +239,7 @@ window.ATLAS = {
         date: 'c. AD 27–30',
         facts: [
           'The Sea of Galilee is a real lake, 13 miles long and 700 feet below sea level — sudden hill-funneled storms terrified even professional fishermen.',
-          'Galilee sat on trade crossroads; its towns heard a dozen languages — perfect ground for news that would travel.',
+          'Galilee sat on trade crossroads; its towns heard Greek, Aramaic and more — perfect ground for news that would travel.',
           'Synagogues, fishing boats, tax collectors: ordinary life into which the extraordinary walked.'
         ],
         verse: 'Mark 1:17 — "Follow me, and I will make you fishers of men."'
@@ -281,7 +281,7 @@ window.ATLAS = {
           lines: ['Forty years, traveler. Forty years of sand and promise.', 'Each dawn brings manna — gather 4 portions for the camp, and I will tell you of the rock that gave water.'],
           quest: 'manna' },
         { id: 'caleb', x: 20, y: 9, name: 'Caleb', emoji: '🗡️', color: '#7f5539',
-          lines: ['The murmurs take shape in the dark, friend. Shadows with teeth.', 'Drive back 2 shadows and the camp will sleep soundly. Use E to strike when they close in!'],
+          lines: ['The murmurs take shape in the dark, friend — frightening shadows.', 'Stay close and be brave: drive back 2 shadows and the camp will rest. Use E when they close in!'],
           quest: 'murmurs' },
         { id: 'cook', x: 14, y: 18, name: 'Cook', emoji: '👩‍🍳', color: '#e9c46a',
           lines: ['Manna again! Grind it, bake it — it tastes like honey wafers.', 'They say the rock followed them. Drink deep, traveler.'] }
@@ -306,7 +306,7 @@ window.ATLAS = {
         { id: 'water', name: '💧 Strike the Rock', giver: 'guide',
           briefing: 'Draw 3 waters and bring them to the Guide.',
           steps: [{ text: 'Draw water', need: 3 }, { text: 'Return to the Guide', talk: 'guide' }],
-          reward: { light: 12, codex: { title: 'Forty Years', text: 'Numbers 14: a journey of weeks becomes forty years. An entire generation learns — the hard way — that complaining is not a strategy. Only Caleb and Joshua enter in.' } } },
+          reward: { light: 12, codex: { title: 'Forty Years', text: 'Numbers 14: a journey of weeks becomes forty years. An entire generation learns — the hard way — that complaining is not a strategy. Only Caleb and Joshua among that adult generation enter in.' } } },
         { id: 'murmurs', name: '🗡️ Against the Murmurs', giver: 'caleb',
           briefing: 'Drive back 2 shadows. Strike with E when they close in.',
           steps: [{ text: 'Defeat shadows', slay: 2 }],
@@ -320,7 +320,7 @@ window.ATLAS = {
       next: 'exile',
       thread: 'Out of Egypt — but Egypt not yet out of them. A generation will learn daily bread in the sand.',
       intro: {
-        date: 'c. 1446–1406 BC',
+        date: 'c. 1446–1406 BC (early-date view)',
         facts: [
           'Manna fell six mornings a week for forty years — thin flakes "like frost," tasting of honey wafers.',
           'At Sinai the Ten Words are spoken amid thunder; a traveling tent — the tabernacle — becomes God’s address.',
@@ -378,13 +378,13 @@ window.ATLAS = {
         { id: 'letter2', x: 12, y: 20, name: 'Sealed letter', emoji: '✉️', questId: 'letters' },
         { id: 'letter3', x: 6, y: 9, name: 'Sealed letter', emoji: '✉️', questId: 'letters' },
         { id: 'scroll-riv', x: 35, y: 12, name: 'Scroll of the River', emoji: '📜',
-          codex: { title: 'By the Rivers of Babylon', text: 'Psalm 137: the exiles weep, remembering Zion. Babylon’s hanging gardens were a wonder of the world — yet God’s people learned that home is not a place but a promise.' } }
+          codex: { title: 'By the Rivers of Babylon', text: 'Psalm 137: the exiles weep, remembering Zion. Exile was God’s just discipline for long rebellion — yet with mercy. Babylon’s gardens were a wonder — yet God’s people learned home is promise, and one day Christ will judge all with mercy and justice (Matthew 25; Revelation 20).' } }
       ],
       quests: [
         { id: 'lamps', name: '🏮 Lamps in Exile', giver: 'daniel',
           briefing: 'Gather 3 oil lamps, then return to Daniel.',
           steps: [{ text: 'Gather lamps', need: 3 }, { text: 'Return to Daniel', talk: 'daniel' }],
-          reward: { light: 14, codex: { title: 'Daniel’s Open Window', text: 'Daniel 6:10 — exiled, threatened, Daniel still kneels three times a day facing Jerusalem. Faithfulness is mostly a schedule kept when no one applauds.' } } },
+          reward: { light: 14, codex: { title: 'Daniel’s Open Window', text: 'Daniel 6:10 — exiled, threatened, Daniel still kneels three times a day facing Jerusalem. Living faith shows itself: faithfulness is a thankful schedule kept when no one applauds (James 2:17).' } } },
         { id: 'letters', name: '✉️ Jeremiah’s Letters', giver: 'scribe',
           briefing: 'Deliver hope: carry 3 letters, then return to the Scribe.',
           steps: [{ text: 'Carry letters', need: 3 }, { text: 'Return to the Scribe', talk: 'scribe' }],
@@ -400,12 +400,12 @@ window.ATLAS = {
         note: 'The road to the upper room sleeps until the ages stand in order.'
       },
       next: 'church',
-      thread: 'The kingdom fell and the temple burned. Yet even in Babylon, lamps still burn — and a king will send them home.',
+      thread: 'The kingdom fell under God’s just judgment for long rebellion (2 Chronicles 36), and the temple burned. Yet even in Babylon, lamps still burn — mercy remains — and a king will send them home.',
       intro: {
         date: '586–538 BC',
         facts: [
-          'Babylon was the New York of the ancient world — the hanging gardens were counted among its wonders.',
-          'Daniel served pagan kings for 70 years without bending; his open window faced Jerusalem three times a day.',
+          'Babylon was the New York of the ancient world — Greek writers counted its hanging gardens among the wonders.',
+          'Daniel served pagan kings through the whole exile without bending; his open window faced Jerusalem three times a day.',
           'In 538 BC Cyrus of Persia let the exiles return — the Cyrus Cylinder, dug from Babylon’s ruins, echoes the same royal policy of sending peoples home.'
         ],
         verse: 'Jeremiah 29:11 — "For I know the plans I have for you... plans to prosper you and not to harm you, plans to give you hope and a future."'
@@ -458,7 +458,7 @@ window.ATLAS = {
         { id: 'bread3', x: 28, y: 12, name: 'Bread', emoji: '🍞', questId: 'bread' },
         { id: 'bread4', x: 20, y: 19, name: 'Bread', emoji: '🍞', questId: 'bread' },
         { id: 'scroll-fire', x: 34, y: 21, name: 'Scroll of Fire', emoji: '📜',
-          codex: { title: 'Wind and Fire', text: 'Acts 2: a sound like violent wind, tongues as of fire, and suddenly Galileans speak a dozen languages. Three thousand believe in one day — the church’s birthday party.' } },
+          codex: { title: 'Wind and Fire', text: 'Acts 2: a sound like violent wind, tongues as of fire, and suddenly Galileans speak the tongues of a dozen nations. Three thousand believe in one day — the church’s birthday party.' } },
         { id: 'scroll-chief-end', x: 20, y: 9, name: 'Scroll of the Chief End', emoji: '📜',
           codex: { title: 'Man’s Chief End', text: 'Westminster Shorter Catechism Q1 (1647): "Man’s chief end is to glorify God, and to enjoy Him for ever." Three centuries of Reformed children memorized this first — enjoy is a duty, not a bonus.' } }
       ],
@@ -541,17 +541,17 @@ window.ATLAS = {
         { id: 'test3', x: 28, y: 12, name: 'Testimony', emoji: '📜', questId: 'testimony' },
         { id: 'john1', x: 34, y: 21, name: 'John’s Testimony', emoji: '📜', questId: 'doubt' },
         { id: 'scroll-mss', x: 36, y: 6, name: 'Scroll of Copies', emoji: '📜',
-          codex: { title: 'Thousands of Witnesses', text: 'The New Testament survives in nearly 6,000 Greek manuscripts, plus thousands more in other tongues — the best-attested book of antiquity by orders of magnitude. Fragments like P52 (a scrap of John, ~AD 125) land within decades of the events.' } }
+          codex: { title: 'Thousands of Witnesses', text: 'The New Testament survives in some 5,700 catalogued Greek manuscripts, plus thousands more in Latin and other tongues — by far the best-attested book of antiquity. Small copy-differences exist, as in all hand-copies, yet scholars find no essential doctrine resting on a disputed reading. Fragments like P52 (a scrap of John, c.100-200) land within decades of the events.' } }
       ],
       quests: [
         { id: 'testimony', name: '📜 Council Testimonies', giver: 'athanasius',
           briefing: 'Gather 3 testimonies, then return to Athanasius.',
           steps: [{ text: 'Gather testimonies', need: 3 }, { text: 'Return to Athanasius', talk: 'athanasius' }],
-          reward: { light: 14, codex: { title: 'Homoousios', text: 'Nicaea, AD 325: 300 bishops confess Christ "of one substance (homoousios) with the Father." Athanasius — exiled five times, "Athanasius contra mundum" — anchored it in John 1:1 ("the Word was God"), John 8:58, and Thomas’s cry "My Lord and my God!" (John 20:28).' } } },
+          reward: { light: 14, codex: { title: 'Homoousios', text: 'Nicaea, AD 325: 318 bishops by tradition confess Christ "of one substance (homoousios) with the Father" — fully God. He also became fully man, one Person in two natures (Chalcedon 451). Athanasius — exiled five times — anchored it in John 1:1 ("the Word was God"), John 8:58, and Thomas’s cry "My Lord and my God!" (John 20:28).' } } },
         { id: 'doubt', name: '❓ Answering Arius', giver: 'follower',
           briefing: 'Hear the objection, bring John’s testimony, return.',
           steps: [{ text: 'Hear the follower', talk: 'follower' }, { text: 'Find John’s testimony', need: 1 }, { text: 'Return to the follower', talk: 'follower' }],
-          reward: { light: 14, codex: { title: 'Was Jesus Created?', text: 'Arius taught "there was when He was not." The church answered: if Christ is a creature, no creature can bear infinite wrath — and worship of Him would be idolatry. Only God incarnate saves: "the Word became flesh" (John 1:14).' } } },
+          reward: { light: 14, codex: { title: 'Was Jesus Created?', text: 'Arius taught "there was when He was not." The church answered: if Christ is a creature, no creature can bear infinite wrath — and worship of Him would be idolatry. Only God incarnate — fully God and fully man (Chalcedon) — saves: "the Word became flesh" (John 1:14).' } } },
         { id: 'line', name: '🛡️ Hold the Line', giver: 'deacon',
           briefing: 'Drive back 2 shadows.',
           steps: [{ text: 'Defeat shadows', slay: 2 }],
@@ -567,9 +567,9 @@ window.ATLAS = {
       intro: {
         date: 'AD 64–451',
         facts: [
-          'Rome persecuted Christians for nearly 250 years; the Colosseum’s martyrs sang on their way in.',
-          'In 313 Constantine’s Edict of Milan legalized the faith; in 325 he summoned 300 bishops to Nicaea.',
-          'The Nicene Creed is still confessed weekly by over a billion Christians — the most-recited paragraph in history.'
+          'Rome sporadically persecuted Christians for nearly 250 years; tradition remembers martyrs singing on their way in.',
+          'In 313 Constantine and Licinius granted toleration at Milan; in 325 he summoned 318 bishops by tradition to Nicaea.',
+          'The Nicene Creed is still confessed weekly by hundreds of millions — among the most-recited texts in history.'
         ],
         verse: 'John 1:1 — "In the beginning was the Word, and the Word was with God, and the Word was God."'
       }
@@ -604,13 +604,13 @@ window.ATLAS = {
         '########################################'
       ],
       playerStart: { x: 5, y: 21 },
-      foes: [{ x: 30, y: 8 }, { x: 8, y: 16 }],
+      foes: [{ x: 30, y: 8 }, { x: 8, y: 16 }, { x: 22, y: 14, boss: true }],
       npcs: [
         { id: 'luther', x: 12, y: 5, name: 'Luther', emoji: '⚒️', color: '#4a4e9e',
           lines: ['I posted 95 theses on that door and the world caught fire. I only wanted a debate!', 'Five scrolls carry the whole recovery — the five solas. Gather them all and bring them to me.'],
           quest: 'solas' },
         { id: 'seller', x: 30, y: 13, name: 'Pardoner', emoji: '💰', color: '#9c6644',
-          lines: ['Coins in the coffer, souls out of purgatory! Grace for sale — going cheap!', 'You doubt my wares? Bring me Paul’s own letter — the scroll by the east fountain — and read what it says about righteousness.'],
+          lines: ['Coins in the coffer, souls out of purgatory! Grace for sale — going cheap!', 'But tell me, friend — if pardon can be priced, why does Paul say the righteous live by faith and not by payment? True repentance turns from sin to Christ, not to coins.', 'Bring me Paul’s own letter — the scroll by the east fountain — and read Romans 1:17: “But the righteous shall live by faith.” We hold thousands of copies — small differences, one gospel, no essential doctrine at stake. Many sincere folk loved Christ yet were misled; come, read freely — grace is received by repentant faith, never bought, and Christ welcomes you.'],
           quest: 'price' },
         { id: 'printer', x: 20, y: 20, name: 'Printer', emoji: '🖨️', color: '#e9c46a',
           lines: ['My press prints 3,000 pages a day. Ideas used to travel at walking pace — now they fly.', 'Darkness hates light, friend. Drive back 2 shadows while the ink dries!'],
@@ -624,21 +624,21 @@ window.ATLAS = {
         { id: 'sola5', x: 33, y: 6, name: 'Soli Deo Gloria', emoji: '📜', questId: 'solas' },
         { id: 'romans1', x: 35, y: 21, name: 'Paul’s Letter', emoji: '📜', questId: 'price' },
         { id: 'scroll-theses', x: 10, y: 16, name: 'Scroll of Theses', emoji: '📜',
-          codex: { title: 'Here I Stand', text: 'October 31, 1517: Luther nails 95 Theses to Wittenberg’s door. 1521: summoned to Worms, he refuses to recant — "Here I stand, I can do no other." 1530: the Augsburg Confession defines Lutheran faith. Conscience, bound by Scripture, moves empires.' } }
+          codex: { title: 'Here I Stand', text: 'October 31, 1517: Luther sends 95 Theses (by tradition posted at Wittenberg) — his first calls for whole-life repentance, turning to Christ. 1521: summoned to Worms, he refuses to recant — "Here I stand" as tradition reports it. 1530: the Augsburg Confession defines Lutheran faith. Many medieval believers loved Christ sincerely amid error; conscience, bound by Scripture, moves empires.' } }
       ],
       quests: [
         { id: 'solas', name: '📜 The Five Solas', giver: 'luther',
           briefing: 'Gather the 5 solas, then return to Luther.',
           steps: [{ text: 'Gather the solas', need: 5 }, { text: 'Return to Luther', talk: 'luther' }],
-          reward: { light: 16, codex: { title: 'The Five Solas', text: 'Sola Scriptura (Scripture alone), Sola Fide (faith alone), Sola Gratia (grace alone), Solus Christus (Christ alone), Soli Deo Gloria (glory to God alone). Five Latin battle-cries: salvation is God’s work, received by trust, revealed in Scripture.' } } },
+          reward: { light: 16, codex: { title: 'The Five Solas', text: 'Sola Scriptura (Scripture alone), Sola Fide (faith alone), Sola Gratia (grace alone), Solus Christus (Christ alone), Soli Deo Gloria (glory to God alone). Five Latin watchwords (later summary): salvation is God’s work, received by living trust — faith alone, never alone (James 2:17) — revealed in Scripture.' } } },
         { id: 'price', name: '💰 What Grace Costs', giver: 'seller',
           briefing: 'Hear the pardoner, bring Paul’s letter, return.',
           steps: [{ text: 'Hear the pardoner', talk: 'seller' }, { text: 'Find Paul’s letter', need: 1 }, { text: 'Return to the pardoner', talk: 'seller' }],
-          reward: { light: 14, codex: { title: 'The Righteous Shall Live by Faith', text: 'Romans 1:17 broke Luther in the tower: righteousness is GIVEN, not achieved. Tetzel’s indulgences sold what Christ gives — "without money and without price" (Isaiah 55:1). Grace for sale is grace denied.' } } },
+          reward: { light: 14, codex: { title: 'The Righteous Shall Live by Faith', text: 'Romans 1:17 broke Luther in the tower: "But the righteous shall live by faith" — righteousness is GIVEN to repentant faith, not achieved. Tetzel’s indulgences sold what Christ gives — "without money and without price" (Isaiah 55:1). Grace for sale is grace denied. At the Last Day Christ will judge all (Matthew 25; Revelation 20), so turn and trust Him now.' } } },
         { id: 'stand', name: '🖨️ While the Ink Dries', giver: 'printer',
           briefing: 'Drive back 2 shadows.',
           steps: [{ text: 'Defeat shadows', slay: 2 }],
-          reward: { light: 14, codex: { title: 'The Press and the Word', text: 'Gutenberg’s press (c. 1440) printed some 180 Bibles; by 1500, presses had produced millions of books. Luther called printing "God’s highest act of grace" — technology in service of truth, then as now.' } } }
+          reward: { light: 14, codex: { title: 'The Press and the Word', text: 'Gutenberg’s press (c. 1440) printed some 180 Bibles; by 1500, presses had produced millions of books. Luther is reported to have called printing "God’s highest act of grace" — technology in service of truth, then as now.' } } }
       ],
       trial: {
         title: '⏳ Order the Reformation',
@@ -646,7 +646,7 @@ window.ATLAS = {
         note: 'The final seal. Order the ages to witness the dawn.'
       },
       next: null,
-      thread: 'A monk, a press, and five Latin words recovered the gospel of grace — and put a Bible in the plowboy’s hands.',
+      thread: 'A monk, a press, and five Latin words recovered the gospel of grace — and, with Tyndale after Luther, put a Bible in the plowboy’s hands, before Christ returns to judge with mercy and justice.',
       intro: {
         date: '1517–1564',
         facts: [
@@ -654,7 +654,7 @@ window.ATLAS = {
           'Luther translated the New Testament into German in eleven weeks at Wartburg — the language of the people, at last.',
           'Calvin’s Geneva trained hundreds of pastors and sent them across Europe; Knox took the fire to Scotland.'
         ],
-        verse: 'Romans 1:17 — "The righteous shall live by faith."'
+        verse: 'Romans 1:17 — "But the righteous shall live by faith."'
       }
     }
   ]
