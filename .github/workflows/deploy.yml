@@ -1,0 +1,62 @@
+name: Deploy to GitHub Pages
+
+# Static site, no build step: the repo root IS the site (index.html + css/ + js/).
+# Enable Pages with source set to this workflow.
+# Docs: https://docs.github.com/en/pages
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Content validation
+        run: npm run validate
+
+      - name: Smoke (optional, non-blocking)
+        continue-on-error: true
+        run: npm run smoke || echo "smoke skipped (playwright unavailable in Pages runner)"
+
+  build-and-deploy:
+    needs: validate
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

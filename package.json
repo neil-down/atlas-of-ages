@@ -1,10 +1,12 @@
 {
   "name": "atlas-of-ages",
-  "version": "0.1.0",
+  "version": "1.7.0",
   "private": true,
   "scripts": {
     "validate": "node scripts/validate.mjs",
     "smoke": "node scripts/smoke.cjs",
-    "serve": "node scripts/serve.cjs"
+    "serve": "node scripts/serve.cjs",
+    "assets:fetch": "node scripts/fetch-free-audio.mjs",
+    "pwa:check": "node scripts/pwa-check.cjs"
   }
 }
