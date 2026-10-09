@@ -5,7 +5,9 @@ const path = require('path');
 const os = require('os');
 const { chromium } = require('playwright');
 
-const DIST = 'C:\\Users\\Dell\\CascadeProjects\\atlas-of-ages';
+const DIST = path.resolve(__dirname, '..');
+const SHOTS = path.join(os.tmpdir(), 'opencode');
+require('fs').mkdirSync(SHOTS, { recursive: true });
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webmanifest': 'application/manifest+json', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.ogg': 'audio/ogg', '.mp3': 'audio/mpeg' };
 const server = createServer(async (req, res) => {
   let p = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);

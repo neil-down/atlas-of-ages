@@ -2,7 +2,7 @@ const { createServer } = require('http');
 const { readFile } = require('fs/promises');
 const { existsSync } = require('fs');
 const path = require('path');
-const DIST = 'C:\\Users\\Dell\\CascadeProjects\\atlas-of-ages';
+const DIST = path.resolve(__dirname, '..');
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml', '.ogg': 'audio/ogg', '.mp3': 'audio/mpeg' };
 const server = createServer(async (req, res) => {
   let p = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
