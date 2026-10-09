@@ -29,13 +29,22 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Chromium for smoke tests
+        run: npx playwright install --with-deps chromium
 
       - name: Content validation
         run: npm run validate
 
-      - name: Smoke (optional, non-blocking)
-        continue-on-error: true
-        run: npm run smoke || echo "smoke skipped (playwright unavailable in Pages runner)"
+      - name: PWA/offline checks
+        run: npm run pwa:check
+
+      - name: Smoke (headless playthrough)
+        run: npm run smoke
 
   build-and-deploy:
     needs: validate
