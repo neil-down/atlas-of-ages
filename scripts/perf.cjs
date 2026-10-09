@@ -59,4 +59,18 @@ const server = createServer(async (req, res) => {
   console.log(JSON.stringify({ calm, combat, errs: errs.slice(0, 3) }));
   await browser.close();
   server.close();
+
+  // Regression gate. Headless CI runners are slower than local dev machines, so
+  // keep the floor low enough to avoid flaky failures while still catching the
+  // multi-second collapses a real optimization regression would cause.
+  const FLOOR = 20;
+  const failures = [];
+  if (calm < FLOOR) failures.push(`calm ${calm}fps below ${FLOOR}fps floor`);
+  if (combat < FLOOR) failures.push(`combat ${combat}fps below ${FLOOR}fps floor`);
+  if (errs.length) failures.push(`runtime errors: ${errs.slice(0, 3).join('; ')}`);
+  if (failures.length) {
+    console.error('PERF FAIL: ' + failures.join(' | '));
+    process.exit(1);
+  }
+  console.log(`PERF OK (calm ${calm}, combat ${combat}, floor ${FLOOR})`);
 })().catch((e) => { console.error(e); process.exit(1); });
