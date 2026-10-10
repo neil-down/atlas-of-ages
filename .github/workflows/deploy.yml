@@ -55,8 +55,13 @@ jobs:
       - name: Content depth gate
         run: npm run depth:enforce
 
+  # GitHub Pages cannot serve a private repository on the Free plan, so this
+  # job fails with a 404 on "Creating Pages deployment" when the repo is
+  # private. The quality gates in `validate` are the point of this workflow;
+  # deploy is skipped until the repo is public again.
   build-and-deploy:
     needs: validate
+    if: ${{ github.event.repository.private == false }}
     runs-on: ubuntu-latest
     environment:
       name: github-pages
