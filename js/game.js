@@ -356,6 +356,9 @@
   }
   let S = freshState();
   let FOES = [];
+  // Slinger stones. Kept outside FOES so they are one list of simple projectiles
+  // rather than foes with movement the AI would fight over.
+  const SHOTS = [];
   let SHAKE = 0;
   // Combo / streaks: consecutive foe hits within 1.2s build combo; kill bonus = combo (cap +5).
   const COMBO = { n: 0, best: 0, lastT: -99 };
@@ -773,8 +776,16 @@
 
   /* ---------- combat: shadows, swings, hearts ---------- */
   function foeKindFor(eraIdx, idx) {
-    if (eraIdx < 2) return 'normal';
-    return (idx % 2 === 0) ? 'darter' : 'brute';
+    // ERA FOE LADDER. Each era introduces one new behaviour, so fighting is
+    // teaching: era 0 = walk up and swing; era 1 adds the charger; era 2 adds
+    // the ambusher (dormant until close); era 3 the slinger (keeps range);
+    // era 4 the brute (armoured, heavy tell); 5+ mix all four.
+    //
+    // This is the ladder, but authoritative `kind` on a content entry always
+    // wins — authored variety should not be re-derived from spawn index.
+    const ladder = ['normal', 'charger', 'ambusher', 'slinger', 'brute', 'normal', 'brute', 'charger'];
+    if (eraIdx >= ladder.length) return ladder[eraIdx % ladder.length];
+    return ladder[eraIdx];
   }
   function spawnFoes() {
     const eid = era().id;
@@ -787,38 +798,65 @@
             x: (f.x + 0.5) * TS, y: (f.y + 0.5) * TS,
             hp: 8, maxHp: 8, kind: 'charger', boss: true, name: "Taskmaster's Shade", spd: 55, light: 8,
             dir: Math.random() * 6.28, wt: 0, hitT: 0, aggro: false,
-            windup: 0, windupMax: 0.6, lungeT: 0, lungeDx: 0, lungeDy: 0, dashT: 0, dashDx: 0, dashDy: 0, atkCD: 1 + Math.random() * 1.5, dodged: false
+            windup: 0, lungeT: 0, lungeDx: 0, lungeDy: 0, atkCD: 1.5, dodged: false,
+            dashT: 0, windupMax: 0.6, announced: false, phase: 0
           };
         }
         return {
           x: (f.x + 0.5) * TS, y: (f.y + 0.5) * TS,
           hp: 12, maxHp: 12, kind: 'boss', boss: true, name: 'Shadow of Indulgence', spd: 40, light: 10,
           dir: Math.random() * 6.28, wt: 0, hitT: 0, aggro: false,
-          windup: 0, windupMax: 0.8, lungeT: 0, lungeDx: 0, lungeDy: 0, dashT: 0, dashDx: 0, dashDy: 0, atkCD: 1 + Math.random() * 1.5, dodged: false
+          windup: 0, windupMax: 0.8, lungeT: 0, lungeDx: 0, lungeDy: 0, dashT: 0, dashDx: 0, dashDy: 0, atkCD: 1 + Math.random() * 1.5, dodged: false, phase: 0, announced: false
         };
       }
-      const kind = foeKindFor(S.eraIdx, base + i);
-      if (kind === 'darter') {
-        return {
-          x: (f.x + 0.5) * TS, y: (f.y + 0.5) * TS,
-          hp: 2, maxHp: 2, kind: 'darter', spd: 108, light: 2,
-          dir: Math.random() * 6.28, wt: 0, hitT: 0, aggro: false,
-          windup: 0, lungeT: 0, lungeDx: 0, lungeDy: 0, atkCD: 1 + Math.random() * 1.5, dodged: false
-        };
-      }
-      if (kind === 'brute') {
-        return {
-          x: (f.x + 0.5) * TS, y: (f.y + 0.5) * TS,
-          hp: 5, maxHp: 5, kind: 'brute', spd: 52, light: 5,
-          dir: Math.random() * 6.28, wt: 0, hitT: 0, aggro: false,
-          windup: 0, lungeT: 0, lungeDx: 0, lungeDy: 0, atkCD: 1 + Math.random() * 1.5, dodged: false
-        };
-      }
+    // `kind` is authoritative on the content entry; the ladder only fills in
+    // what the author left blank. Before this, every era recomputed the same
+    // two behaviours from spawn index, so 18 spawns were 18 identical enemies.
+    const kind = f.kind || foeKindFor(S.eraIdx, i);
+    if (kind === 'darter') {
       return {
         x: (f.x + 0.5) * TS, y: (f.y + 0.5) * TS,
-        hp: 3, maxHp: 3, kind: 'normal', spd: 66, light: 3, dir: Math.random() * 6.28, wt: 0, hitT: 0, aggro: false,
+        hp: 2, maxHp: 2, kind: 'darter', spd: 108, light: 2,
+        dir: Math.random() * 6.28, wt: 0, hitT: 0, aggro: false,
         windup: 0, lungeT: 0, lungeDx: 0, lungeDy: 0, atkCD: 1 + Math.random() * 1.5, dodged: false
       };
+    }
+    // AMBUSER: plays dead until the pilgrim is inside its leash, then bursts
+    // with almost no tell. Teaches the player to probe ahead rather than walk
+    // into every silhouette.
+    if (kind === 'ambusher') {
+      return {
+        x: (f.x + 0.5) * TS, y: (f.y + 0.5) * TS,
+        hp: 3, maxHp: 3, kind: 'ambusher', spd: 96, light: 3,
+        dir: Math.random() * 6.28, wt: 0, hitT: 0, aggro: false, asleep: true,
+        windup: 0, lungeT: 0, lungeDx: 0, lungeDy: 0, atkCD: 0, dodged: false
+      };
+    }
+    // SLINGER: holds a distance band and lobs stones. Forces the player to
+    // close the gap under pressure instead of trading swings in melee.
+    if (kind === 'slinger') {
+      return {
+        x: (f.x + 0.5) * TS, y: (f.y + 0.5) * TS,
+        hp: 3, maxHp: 3, kind: 'slinger', spd: 46, light: 3,
+        dir: Math.random() * 6.28, wt: 0, hitT: 0, aggro: false,
+        windup: 0, lungeT: 0, lungeDx: 0, lungeDy: 0, atkCD: 1.2 + Math.random(), dodged: false,
+        kiting: false, keepMin: 150, keepMax: 240
+      };
+    }
+    if (kind === 'brute') {
+      return {
+        x: (f.x + 0.5) * TS, y: (f.y + 0.5) * TS,
+        hp: 7, maxHp: 7, kind: 'brute', spd: 44, light: 6,
+        dir: Math.random() * 6.28, wt: 0, hitT: 0, aggro: false,
+        windup: 0, lungeT: 0, lungeDx: 0, lungeDy: 0, atkCD: 1 + Math.random() * 1.5, dodged: false,
+        armoured: true, windupMax: 0.9, shockT: 0
+      };
+    }
+    return {
+      x: (f.x + 0.5) * TS, y: (f.y + 0.5) * TS,
+      hp: 3, maxHp: 3, kind, spd: 66, light: 3, dir: Math.random() * 6.28, wt: 0, hitT: 0, aggro: false,
+      windup: 0, lungeT: 0, lungeDx: 0, lungeDy: 0, atkCD: 1 + Math.random() * 1.5, dodged: false
+    };
     });
   }
   function nearestFoe(maxD) {
@@ -941,6 +979,35 @@
       save();
     }
   }
+  // Slinger stones: move, expire, and collide with the pilgrim. Drawn last so
+  // they are never hidden under a foe.
+  function updateShots(dt) {
+    const p = S.player;
+    for (let i = SHOTS.length - 1; i >= 0; i--) {
+      const s = SHOTS[i];
+      s.x += s.vx * dt;
+      s.y += s.vy * dt;
+      s.life -= dt;
+      if (s.life <= 0) { SHOTS.splice(i, 1); continue; }
+      if (Math.hypot(s.x - p.x, s.y - p.y) < 12) {
+        SHOTS.splice(i, 1);
+        hurtPlayer(s);
+      }
+    }
+  }
+  function drawShots(cam) {
+    const ctx = engine.ctx;
+    for (const s of SHOTS) {
+      const x = s.x - cam.x, y = s.y - cam.y;
+      ctx.fillStyle = '#d9c7a0';
+      ctx.strokeStyle = 'rgba(20,14,8,0.8)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(x, y, 4.5, 0, 6.2832);
+      ctx.fill();
+      ctx.stroke();
+    }
+  }
   function updateFoes(dt) {
     const p = S.player;
     if (COMBO.n > 0 && engine.t - COMBO.lastT > 1.2) COMBO.n = 0;
@@ -973,6 +1040,17 @@
       if (f.kind === 'charger') {
         if (f.dashT == null) f.dashT = 0;
         if (f.windupMax == null) f.windupMax = 0.6;
+        // PHASES: the shade gets faster and angrier as it drops below 66% and
+        // 33%, so a fight is a rising escalation rather than one loop repeated.
+        if (f.boss && f.phase < 2 && f.hp <= (f.maxHp * 2) / 3) { f.phase = 1; f.atkCD = 0.4; }
+        if (f.boss && f.phase < 2 && f.hp <= f.maxHp / 3) { f.phase = 2; f.atkCD = 0.2; }
+        // The tell shortens with each phase, so the read gets harder exactly as
+        // the dash gets faster. (This used to be pinned at 0.6 - the guard only
+        // ever set it once - so the escalation was one-sided.)
+        const windupMax = Math.round((0.6 - f.phase * 0.14) * 100) / 100;
+        const dashSpeed = 230 + f.phase * 45;
+        if ((f.windup || 0) > 0 && f.windup > windupMax) f.windup = windupMax;
+        f.windupMax = windupMax;
         if (f.aggro) {
           combat = true;
           if ((f.windup || 0) > 0) {
@@ -981,6 +1059,8 @@
             if (d < 17) hurtPlayer(f);
             if (f.windup <= 0) {
               f.windup = 0;
+              // Phase 2: the dash twice as fast, and the cooldown between
+              // charges nearly halves, so the tell is the only thing saving you.
               f.dashT = 0.5;
               const cm = Math.hypot(dx, dy) || 1;
               f.dashDx = dx / cm;
@@ -991,11 +1071,11 @@
           }
           if ((f.dashT || 0) > 0) {
             f.dashT -= dt;
-            engine.moveBody(era(), f, (f.dashDx || 0) * 230 * dt, (f.dashDy || 0) * 230 * dt);
+            engine.moveBody(era(), f, (f.dashDx || 0) * dashSpeed * dt, (f.dashDy || 0) * dashSpeed * dt);
             if (d < 17) hurtPlayer(f);
             if (f.dashT <= 0) {
               f.dashT = 0;
-              f.atkCD = 2.0 + Math.random() * 1.0;
+              f.atkCD = (2.0 + Math.random() * 1.0) - f.phase * 0.7;
             }
             continue;
           }
@@ -1015,6 +1095,133 @@
           if (f.wt <= 0) { f.wt = 1.5 + Math.random() * 2; f.dir = Math.random() * 6.28; }
           engine.moveBody(era(), f, Math.cos(f.dir) * 24 * dt, Math.sin(f.dir) * 24 * dt);
         }
+        continue;
+      }
+      // --- AMBUSER: dormant until the pilgrim is close, then a fast burst ---
+      if (f.kind === 'ambusher') {
+        f.aggro = d < 95;
+        if (f.asleep) {
+          if (!f.aggro) {
+            f.wt -= dt;
+            if (f.wt <= 0) { f.wt = 2 + Math.random() * 2; f.dir = Math.random() * 6.28; }
+            if (d > 40) engine.moveBody(era(), f, Math.cos(f.dir) * 18 * dt, Math.sin(f.dir) * 18 * dt);
+            continue;
+          }
+          // Waking: a short, hard-to-read tell, then a burst with almlongst no windup.
+          f.asleep = false;
+          f.windup = 0.12;
+          f.windupMax = 0.12;
+          combat = true;
+          try { SFX.play('step'); } catch (e) {}
+        }
+        combat = true;
+        if (f.windup > 0) {
+          f.windup -= dt;
+          if (d < 17) hurtPlayer(f);
+          if (f.windup <= 0) {
+            const m = Math.hypot(dx, dy) || 1;
+            f.lungeT = 0.34;
+            f.lungeDx = dx / m;
+            f.lungeDy = dy / m;
+          }
+          continue;
+        }
+        if (f.lungeT > 0) {
+          f.lungeT -= dt;
+          engine.moveBody(era(), f, f.lungeDx * 150 * dt, f.lungeDy * 150 * dt);
+          f.dir = Math.atan2(f.lungeDy, f.lungeDx);
+          if (d < 17) hurtPlayer(f);
+          continue;
+        }
+        f.atkCD -= dt;
+        if (d > 14) {
+          const s = (f.spd || 96) * dt;
+          engine.moveBody(era(), f, (dx / d) * s, (dy / d) * s);
+          f.dir = Math.atan2(dy, dx);
+        }
+        if (d < 17) hurtPlayer(f);
+        if (f.atkCD <= 0 && d < 110) { f.windup = 0.12; f.windupMax = 0.12; f.atkCD = 1.1 + Math.random(); }
+        continue;
+      }
+      // --- SLINGER: holds a distance band and lobs stones ---
+      if (f.kind === 'slinger') {
+        combat = true;
+        const s = (f.spd || 46) * dt;
+        if (f.kiting) {
+          // inside the band: drift to keep the player between keepMin and keepMax
+          if (d < f.keepMin) {
+            engine.moveBody(era(), f, (-dx / d) * s, (-dy / d) * s);
+            f.dir = Math.atan2(-dy, -dx);
+          } else if (d > f.keepMax) {
+            engine.moveBody(era(), f, (dx / d) * s, (dy / d) * s);
+            f.dir = Math.atan2(dy, dx);
+          } else {
+            // strafe perpendicular so it is not a stationary target
+            engine.moveBody(era(), f, (-dy / d) * s * 0.7, (dx / d) * s * 0.7);
+            f.dir = Math.atan2(dy, dx);
+          }
+        } else if (d > 24) {
+          engine.moveBody(era(), f, (dx / d) * s, (dy / d) * s);
+          f.dir = Math.atan2(dy, dx);
+        }
+        // Only run the timer down while a shot is actually winding up; leaving
+        // it running made the value drift negative and read as "almost ready"
+        // when the slinger was simply idle.
+        if (f.released) f.windup -= dt;
+        else f.windup = 0;
+        f.atkCD -= dt;
+        if (f.released && f.windup <= 0) {
+          const m = Math.hypot(dx, dy) || 1;
+          SHOTS.push({ x: f.x, y: f.y, vx: (dx / m) * 175, vy: (dy / m) * 175, life: 2.2 });
+          f.released = false;
+          f.windup = 0;
+          f.atkCD = 1.8 + Math.random() * 1.2;
+          try { SFX.play('step'); } catch (e) {}
+        } else if (!f.released && f.atkCD <= 0 && d < 260) {
+          f.windup = 0.5;
+          f.windupMax = 0.5;
+          f.released = true;
+        }
+        if (d < 17) hurtPlayer(f);
+        continue;
+      }
+      // --- BRUTE: armoured, slow, heavy tell, shockwave on connect ---
+      if (f.kind === 'brute') {
+        combat = true;
+        if (f.windup > 0) {
+          f.windup -= dt;
+          if (f.windupMax == null) f.windupMax = 0.9;
+          if (d > 0.01) f.dir = Math.atan2(dy, dx);
+          if (f.windup <= 0) {
+            f.lungeT = 0.5;
+            f.shockT = 0.35;
+            const m = Math.hypot(dx, dy) || 1;
+            f.lungeDx = dx / m; f.lungeDy = dy / m;
+            f.atkCD = 2.0 + Math.random() * 1.0;
+          }
+          continue;
+        }
+        if (f.lungeT > 0) {
+          f.lungeT -= dt;
+          engine.moveBody(era(), f, f.lungeDx * 90 * dt, f.lungeDy * 90 * dt);
+          if (d < 19) hurtPlayer(f);
+          if (f.lungeT <= 0 && f.shockT > 0) {
+            // shockwave lands where the brute stops: a second, wider hitbox
+            const sd = Math.hypot(p.x - f.x, p.y - f.y);
+            if (sd < 52) hurtPlayer(f);
+            f.shockT = 0;
+          }
+          continue;
+        }
+        if (f.shockT > 0) f.shockT -= dt;
+        if (d > 16) {
+          const cs = (f.spd || 44) * dt;
+          engine.moveBody(era(), f, (dx / d) * cs, (dy / d) * cs);
+          f.dir = Math.atan2(dy, dx);
+        }
+        if (d < 17) hurtPlayer(f);
+        f.atkCD -= dt;
+        if (f.atkCD <= 0 && d < 130) { f.windup = 0.9; f.windupMax = 0.9; }
         continue;
       }
       if (f.aggro) {
@@ -2008,6 +2215,7 @@
       }
       // shadows hunt; war-drums answer (actors on hit-stop dt, music realtime)
       const combat = updateFoes(adt);
+      updateShots(adt);
       Music.update(dt, combat);
     } else p.moving = false;
 
@@ -2098,6 +2306,7 @@
     }
     engine.drawProps(e, cam);
     drawFoes(cam);
+    drawShots(cam);
     // guidance layer: E-prompt above the pilgrim + golden compass arrow
     if (S.started && !uiBusy) {
       const ctx = engine.ctx;
@@ -2232,6 +2441,7 @@
     settings: () => SET,
     perf: () => ({ fps: Math.round(FPS_EMA), lowQ: !!engine.lowQ }),
     foes: () => FOES,
+    shots: () => SHOTS,
     combatInfo() { return { combo: COMBO.n || 0, best: COMBO.best || 0, level: S.level, perks: levelPerks(), dodges: perfectDodges || 0 }; },
     shareCode() { try { return pilgrimCode(); } catch (e) { return ''; } },
     padInfo() { try { return { gamepad: !!(navigator.getGamepads && [...navigator.getGamepads()].some((g) => g && g.connected)) }; } catch (e) { return { gamepad: false }; } },

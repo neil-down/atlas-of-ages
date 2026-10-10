@@ -8,7 +8,10 @@
     "serve": "node scripts/serve.cjs",
     "assets:fetch": "node scripts/fetch-free-audio.mjs",
     "pwa:check": "node scripts/pwa-check.cjs",
-    "perf": "node scripts/perf.cjs"
+    "perf": "node scripts/perf.cjs",
+    "depth": "node scripts/depth-gate.cjs",
+    "depth:enforce": "node scripts/depth-gate.cjs --enforce",
+    "combat": "node scripts/combat-smoke.mjs"
   },
   "devDependencies": {
     "playwright": "^1.64.0"

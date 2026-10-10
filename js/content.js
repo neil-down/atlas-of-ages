@@ -35,7 +35,7 @@ window.ATLAS = {
         'TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT'
       ],
       playerStart: { x: 5, y: 20 },
-      foes: [{ x: 30, y: 6 }, { x: 10, y: 18 }],
+      foes: [{ x: 30, y: 6, kind: 'normal' }, { x: 10, y: 18, kind: 'normal' }],
       npcs: [
         { id: 'keeper', x: 4, y: 6, name: 'The Keeper', emoji: '🧙', color: '#e9c46a',
           lines: ['Welcome, traveler of ages! I keep this Garden.', 'Will you help me? The first fruits are ripe — gather 3 and bring them back.'],
@@ -114,7 +114,7 @@ window.ATLAS = {
         'PPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP'
       ],
       playerStart: { x: 5, y: 20 },
-      foes: [{ x: 30, y: 19 }, { x: 12, y: 6 }, { x: 4, y: 1, boss: true, kind: 'charger' }],
+      foes: [{ x: 30, y: 19, kind: 'normal' }, { x: 12, y: 6, kind: 'darter' }, { x: 4, y: 1, boss: true, kind: 'charger' }],
       npcs: [
         { id: 'miriam', x: 10, y: 13, name: 'Miriam', emoji: '👩', color: '#f4a259',
           lines: ['The foreman demands bricks but gives no straw! Gather 4 straw bundles for our people.', 'Hurry — and keep away from the taskmaster’s fire.'],
@@ -194,7 +194,7 @@ window.ATLAS = {
         'TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT'
       ],
       playerStart: { x: 5, y: 18 },
-      foes: [{ x: 28, y: 6 }, { x: 15, y: 21 }],
+      foes: [{ x: 28, y: 6, kind: 'ambusher' }, { x: 15, y: 21, kind: 'normal' }],
       npcs: [
         { id: 'peter', x: 32, y: 13, name: 'Peter', emoji: '🎣', color: '#90be6d',
           lines: ['Our nets are torn and the catch was nothing! Bring me 3 mended nets.', 'The Teacher says we will fish for people. I don’t fully understand — but I trust Him and follow.'],
@@ -275,7 +275,7 @@ window.ATLAS = {
         'RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR'
       ],
       playerStart: { x: 5, y: 21 },
-      foes: [{ x: 30, y: 8 }, { x: 8, y: 16 }],
+      foes: [{ x: 30, y: 8, kind: 'slinger' }, { x: 8, y: 16, kind: 'ambusher' }],
       npcs: [
         { id: 'guide', x: 10, y: 5, name: 'The Guide', emoji: '🧔', color: '#b08968',
           lines: ['Forty years, traveler. Forty years of sand and promise.', 'Each dawn brings manna — gather 4 portions for the camp, and I will tell you of the rock that gave water.'],
@@ -359,7 +359,7 @@ window.ATLAS = {
         '########################################'
       ],
       playerStart: { x: 5, y: 21 },
-      foes: [{ x: 20, y: 8 }, { x: 30, y: 21 }],
+      foes: [{ x: 20, y: 8, kind: 'brute' }, { x: 30, y: 21, kind: 'slinger' }],
       npcs: [
         { id: 'daniel', x: 10, y: 5, name: 'Daniel', emoji: '🤲', color: '#4cc9f0',
           lines: ['Three times a day I open my window toward Jerusalem — even here.', 'The lamps of the faithful burn low. Bring 3 oil lamps and I will show you how to pray in exile.'],
@@ -441,7 +441,7 @@ window.ATLAS = {
         'TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT'
       ],
       playerStart: { x: 5, y: 19 },
-      foes: [{ x: 30, y: 9 }, { x: 8, y: 16 }],
+      foes: [{ x: 30, y: 9, kind: 'brute' }, { x: 8, y: 16, kind: 'darter' }, { x: 18, y: 4, kind: 'ambusher' }],
       npcs: [
         { id: 'stephen', x: 18, y: 5, name: 'Stephen', emoji: '😇', color: '#f9c74f',
           lines: ['They are hungry again — always hungry! And glad, always glad.', 'Gather 4 baskets of bread for the fellowship meal. No one eats alone here.'],
@@ -523,7 +523,7 @@ window.ATLAS = {
         '########################################'
       ],
       playerStart: { x: 5, y: 21 },
-      foes: [{ x: 28, y: 8 }, { x: 8, y: 16 }],
+      foes: [{ x: 28, y: 8, kind: 'slinger' }, { x: 8, y: 16, kind: 'brute' }],
       npcs: [
         { id: 'athanasius', x: 14, y: 5, name: 'Athanasius', emoji: '⛪', color: '#e9c46a',
           lines: ['They say Christ is a creature — the highest creature, but a creature. I say: a creature cannot save creatures.', 'Gather 3 council testimonies, and we will answer from Scripture together.'],
@@ -604,7 +604,7 @@ window.ATLAS = {
         '########################################'
       ],
       playerStart: { x: 5, y: 21 },
-      foes: [{ x: 30, y: 8 }, { x: 8, y: 16 }, { x: 22, y: 14, boss: true }],
+      foes: [{ x: 30, y: 8, kind: 'charger' }, { x: 8, y: 16, kind: 'slinger' }, { x: 22, y: 14, boss: true, kind: 'charger' }],
       npcs: [
         { id: 'luther', x: 12, y: 5, name: 'Luther', emoji: '⚒️', color: '#4a4e9e',
           lines: ['I posted 95 theses on that door and the world caught fire. I only wanted a debate!', 'Five scrolls carry the whole recovery — the five solas. Gather them all and bring them to me.'],

@@ -46,6 +46,15 @@ jobs:
       - name: Smoke (headless playthrough)
         run: npm run smoke
 
+      # depth-gate reads source; combat-smoke boots the game and checks
+      # behaviour. Both are needed - a source gate passes on code that never
+      # runs, and a browser test cannot see the whole campaign's variety.
+      - name: Combat depth (browser)
+        run: npm run combat
+
+      - name: Content depth gate
+        run: npm run depth:enforce
+
   build-and-deploy:
     needs: validate
     runs-on: ubuntu-latest
