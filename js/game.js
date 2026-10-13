@@ -2255,7 +2255,21 @@
 
     // draw
     const ctx = engine.ctx;
-    engine.sky(960, 600, e.sky);
+    // Presentation layer: an animated era backdrop takes the place of the flat
+    // sky, then the world draws on top of it. Guarded so probes and jsdom see
+    // no change, and motion-reduced users get one static frame.
+    try {
+      const cv = engine.ctx && engine.ctx.canvas;
+      if (window.atlasFX && cv && cv.width > 0) {
+        if (!window.atlasFX._mounted) { window.atlasFX.mount(cv); window.atlasFX._mounted = true; }
+        if (window.atlasFX._era !== S.eraIdx) { window.atlasFX.setEra(S.eraIdx); window.atlasFX._era = S.eraIdx; }
+        window.atlasFX.frame(cv.width, cv.height, Math.min(0.05, engine.dt || 0.016));
+        if (!window.atlasFX.isReduced()) window.atlasFX.frame(cv.width, cv.height, Math.min(0.05, engine.dt || 0.016));
+      }
+    } catch (e) {}
+    // The presentation layer supplies its own animated sky, so the flat one
+    // would paint over the parallax silhouettes it just drew.
+    if (!(window.atlasFX && window.atlasFX._mounted)) engine.sky(960, 600, e.sky);
     engine.drawGround(e, cam);
     // relics (Kenney glow sprite aura when loaded, emoji always drawn)
     let relicGlow = null;
