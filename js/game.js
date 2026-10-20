@@ -217,6 +217,19 @@
     }
   };
   window.AtlasVoice = AtlasVoice;
+
+  /* vendored Edge-TTS clips (offline precached). voice-manifest.js ships the
+     manifest as a global so there is no fetch; keys: npc_<id>_<line>,
+     codex_<slug(title)>, era_<id>. Falls back to speechSynthesis per AtlasVoice. */
+  const VOICE_M = (window.ATLAS_VOICE_MANIFEST && window.ATLAS_VOICE_MANIFEST.clips) || {};
+  function voiceSlug(t) {
+    return String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 48);
+  }
+  function speakClip(key) {
+    const c = VOICE_M[key];
+    if (!c || !c.file) return false;
+    try { AtlasVoice.speak(c.text || '', c.file); return true; } catch (e) { return false; }
+  }
   window.addEventListener('keydown', (e) => {
     try {
       if ((e.key === 'v' || e.key === 'V') && !/INPUT|TEXTAREA/.test((document.activeElement || {}).tagName || '')) {
@@ -643,7 +656,9 @@
       let mp3 = null;
       if (/chronicler/i.test(nm)) mp3 = 'assets/vendor/voice/chronicler.mp3';
       else if (/keeper/i.test(nm)) mp3 = 'assets/vendor/voice/keeper.mp3';
-      AtlasVoice.speak(lines.join(' ').slice(0, 280), mp3);
+      if (!speakClip('npc_' + String((npc && npc.id) || '') + '_0') && mp3) {
+        AtlasVoice.speak(lines.join(' ').slice(0, 280), mp3);
+      }
     } catch (e) {}
   }
   function typeLine() {
@@ -680,7 +695,10 @@
       const cb = dlg.onDone;
       dlg.onDone = null;
       if (cb) cb();
-    } else typeLine();
+    } else {
+      speakClip('npc_' + String((dlg.npc && dlg.npc.id) || '') + '_' + dlg.idx);
+      typeLine();
+    }
   }
   $('dialogue').addEventListener('click', advanceDialogue);
 
@@ -1633,7 +1651,9 @@
     try {
       const date = (i.date || '');
       const first = ((i.facts || [])[0] || '');
-      AtlasVoice.speak((date + '. ' + first).slice(0, 120));
+      if (!speakClip('era_' + (nextEra && nextEra.id))) {
+        AtlasVoice.speak((date + '. ' + first).slice(0, 120));
+      }
     } catch (e) {}
     scrollCb = () => {
       scrollCb = null;
@@ -1795,8 +1815,19 @@
         }
       } catch (e) {}
       body.innerHTML = (S.codex.length
-        ? S.codex.map((c) => `<div class="cx"><b>📜 ${c.title}</b><p>${c.text}</p><a href="${codexLink(c.title)}" target="_blank" rel="noopener">Read full chapter →</a></div>`).join('')
+        ? S.codex.map((c) => `<div class="cx"><b>📜 ${c.title} <button type="button" class="cx-say" title="Hear this entry" aria-label="Hear ${voiceSlug(c.title)}">🔊</button></b><p>${c.text}</p><a href="${codexLink(c.title)}" target="_blank" rel="noopener">Read full chapter →</a></div>`).join('')
         : '<p class="empty">No codex entries — pick up glowing scrolls and finish quests.</p>') + wordsHtml;
+      try {
+        body.querySelectorAll('.cx-say').forEach((b, n) => {
+          b.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            const c = S.codex[n];
+            if (!c) return;
+            speakClip('codex_' + voiceSlug(c.title));
+            SFX.play('select');
+          });
+        });
+      } catch (e) {}
     }
   }
   document.querySelectorAll('.panel-tabs button').forEach((b) => b.addEventListener('click', () => renderJournal(b.dataset.tab)));
@@ -2412,7 +2443,7 @@
     renderAll();
     SFX.play('quest');
     openDialogue(
-      { name: 'The Chronicler', emoji: '🧭' },
+      { id: 'chronicler', name: 'The Chronicler', emoji: '🧭' },
       ['So. A new traveler walks the ages.', 'Move with WASD or arrows — hold Shift to sprint, Space to dash — or tap where you wish to go. Press E beside glowing things.', 'One law of these lands, pilgrim: every gift here is GIVEN, never earned — received by living trust that follows. Your walking is thanks, not payment. Find the Keeper. The Garden needs you.'],
       null
     );

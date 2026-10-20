@@ -135,8 +135,10 @@ check(offline.includes('<meta name="theme-color"'), 'offline.html carries theme-
 // --- 5. service worker: version + precache reality ---
 
 const sw = read('sw.js');
-check(sw.includes("'v8'") || sw.includes('"v8"'), 'sw.js cache is v8 (outside-box)');
-const precacheBlock = sw.match(/PRECACHE_URLS = \[([\s\S]*?)\]/);
+check(sw.includes("'v11'") || sw.includes('"v11"'), 'sw.js cache is v11 (outside-box)');
+// Match to the array's closing `];`, not the first `]` — the generated voice
+// block marker comments contain brackets and would truncate the parse.
+const precacheBlock = sw.match(/PRECACHE_URLS = \[([\s\S]*?)\n\];/);
 check(!!precacheBlock, 'sw.js exposes PRECACHE_URLS');
 if (precacheBlock) {
   const urls = [...precacheBlock[1].matchAll(/['"](\.\/[^'"]+)['"]/g)].map((m) => m[1]);
