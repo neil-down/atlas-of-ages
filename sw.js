@@ -12,7 +12,7 @@
  * chapters (8 JSON, public domain), Kenney art sprites + UI icons (CC0),
  * original-tongue word studies (words.js, PD glosses).
  */
-const CACHE_VERSION = 'v7';
+const CACHE_VERSION = 'v8';
 const CACHE_NAME = `atlas-of-ages-${CACHE_VERSION}`;
 const OFFLINE_URL = './offline.html';
 
@@ -28,6 +28,8 @@ const PRECACHE_URLS = [
   './js/content.js',
   './js/engine.js',
   './js/game.js',
+  './atlas-fx.js',
+  './atlas-music.js',
   './assets/lang/words.js',
   './assets/vendor/audio/click.ogg',
   './assets/vendor/audio/pickup.ogg',

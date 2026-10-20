@@ -28,6 +28,7 @@
   function applySettings() {
     SFX.vol = SET.vol / 100;
     document.body.classList.toggle('reduced-motion', !!SET.motion);
+    try { if (window.atlasMusic) window.atlasMusic.refresh(); } catch (e) {}
   }
   function toast(msg, ms) {
     const t = $('toast');
@@ -122,10 +123,13 @@
     }
   };
   window.addEventListener('pointerdown', () => SFX.ensure(), { once: true });
+  // atlas-music.js lives outside this IIFE; give it the mute/volume state.
+  window.AtlasSFX = SFX;
   window.addEventListener('keydown', (e) => {
     if ((e.key === 'm' || e.key === 'M') && !/INPUT|TEXTAREA/.test((document.activeElement || {}).tagName || '')) {
       SFX.muted = !SFX.muted;
       toast(SFX.muted ? '🔇 Sound off (M to enable)' : '🔊 Sound on');
+      try { if (window.atlasMusic) window.atlasMusic.refresh(); } catch (e) {}
     }
   });
 
@@ -2263,6 +2267,7 @@
       if (window.atlasFX && cv && cv.width > 0) {
         if (!window.atlasFX._mounted) { window.atlasFX.mount(cv); window.atlasFX._mounted = true; }
         if (window.atlasFX._era !== S.eraIdx) { window.atlasFX.setEra(S.eraIdx); window.atlasFX._era = S.eraIdx; }
+    if (window.atlasMusic && window.atlasMusic.era !== S.eraIdx) { window.atlasMusic.setEra(S.eraIdx); }
         window.atlasFX.frame(cv.width, cv.height, Math.min(0.05, engine.dt || 0.016));
         if (!window.atlasFX.isReduced()) window.atlasFX.frame(cv.width, cv.height, Math.min(0.05, engine.dt || 0.016));
       }

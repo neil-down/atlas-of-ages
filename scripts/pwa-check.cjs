@@ -135,7 +135,7 @@ check(offline.includes('<meta name="theme-color"'), 'offline.html carries theme-
 // --- 5. service worker: version + precache reality ---
 
 const sw = read('sw.js');
-check(sw.includes("'v7'") || sw.includes('"v7"'), 'sw.js cache is v7 (outside-box)');
+check(sw.includes("'v8'") || sw.includes('"v8"'), 'sw.js cache is v8 (outside-box)');
 const precacheBlock = sw.match(/PRECACHE_URLS = \[([\s\S]*?)\]/);
 check(!!precacheBlock, 'sw.js exposes PRECACHE_URLS');
 if (precacheBlock) {
