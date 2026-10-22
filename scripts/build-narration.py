@@ -91,6 +91,11 @@ def collect(src: str):
         for i, line in enumerate(re.findall(r"'((?:[^'\\]|\\.)*)'", m.group(1))):
             out.append((f"npc_chronicler_{i}", "The Chronicler: " + line, DEFAULT_VOICE))
 
+    # Codex entries built inside game.js (trial rewards) — content.js misses them.
+    for m in re.finditer(r"const \w+ = \{ title: '([^']*)', text: '([^']*)'", game_src):
+        title, text = m.group(1), m.group(2)
+        out.append((f"codex_{slug(title)}", f"{title}. {text}", DEFAULT_VOICE))
+
     # Era titles: one short spoken title per era (content.js: id/name/sub).
     for m in re.finditer(r"id: '([a-z-]+)', name: '([^']*)', sub: '([^']*)'", src):
         eid, name, sub = m.group(1), m.group(2), m.group(3)

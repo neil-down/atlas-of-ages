@@ -45,13 +45,16 @@
       return true;
     },
 
+    _muted: function () {
+      try { return !!(window.AtlasSFX && window.AtlasSFX.muted); } catch (e) { return false; }
+    },
+
     _syncVolume: function () {
       if (!this.ctx || !this.master) return;
       // game.js keeps SFX inside its IIFE, so it exposes it as AtlasSFX.
       var sfx = window.AtlasSFX || {};
-      var muted = !!sfx.muted;
       var vol = (sfx.vol == null) ? 0.8 : sfx.vol;
-      var target = (this.on && !muted) ? vol * 0.42 : 0;
+      var target = (this.on && !this._muted()) ? vol * 0.42 : 0;
       try { this.master.gain.linearRampToValueAtTime(target, this.ctx.currentTime + 0.4); }
       catch (e) { try { this.master.gain.value = target; } catch (e2) {} }
     },
@@ -111,7 +114,8 @@
     start: function () {
       if (this.started && this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume().catch(function () {}); return; }
       this.started = true;
-      this._play();
+      // Don't build nodes while muted; refresh() builds them on unmute.
+      if (this.on && !this._muted()) this._play();
     },
 
     setEra: function (n) {
@@ -124,7 +128,7 @@
 
     setEnabled: function (on) {
       this.on = !!on;
-      if (this.on && this.started && !this._hasSound()) this._play();
+      if (this.on && this.started && !this._muted() && !this._hasSound()) this._play();
       this._syncVolume();
       return this.on;
     },
@@ -133,19 +137,21 @@
 
     _hasSound: function () { return this.nodes.length > 0; },
 
-    // volume slider changes
-    refresh: function () { this._syncVolume(); }
+    // volume slider / mute changes. If we were muted before the first sound
+    // (no nodes yet), unmuting must actually start the pad, not just raise
+    // the gain on silence.
+    refresh: function () {
+      if (this.on && this.started && !this._muted() && !this._hasSound()) { this._play(); return; }
+      this._syncVolume();
+    }
   };
 
   window.atlasMusic = A;
 
   // Autoplay policy: arm on the first gesture, same as SFX.
   function arm() {
+    // on stays true — mute is AtlasSFX's job; this only handles autoplay start.
     try { A.start(); } catch (e) {}
-    try {
-      var sfx = window.AtlasSFX;
-      if (sfx) A.on = !sfx.muted;
-    } catch (e) {}
   }
   window.addEventListener('pointerdown', arm, { once: true });
   window.addEventListener('keydown', arm, { once: true });

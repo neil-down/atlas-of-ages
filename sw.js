@@ -12,7 +12,7 @@
  * chapters (8 JSON, public domain), Kenney art sprites + UI icons (CC0),
  * original-tongue word studies (words.js, PD glosses).
  */
-const CACHE_VERSION = 'v11';
+const CACHE_VERSION = 'v12';
 const CACHE_NAME = `atlas-of-ages-${CACHE_VERSION}`;
 const OFFLINE_URL = './offline.html';
 
@@ -58,6 +58,8 @@ const PRECACHE_URLS = [
   './assets/vendor/voice/codex_grace_alone.mp3',
   './assets/vendor/voice/codex_here_i_stand.mp3',
   './assets/vendor/voice/codex_homoousios.mp3',
+  './assets/vendor/voice/codex_indulgence_undone.mp3',
+  './assets/vendor/voice/codex_let_my_people_go.mp3',
   './assets/vendor/voice/codex_man_s_chief_end.mp3',
   './assets/vendor/voice/codex_manna.mp3',
   './assets/vendor/voice/codex_miriam_s_tambourine.mp3',

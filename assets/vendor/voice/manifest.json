@@ -427,6 +427,16 @@
       "file": "assets/vendor/voice/npc_chronicler_2.mp3",
       "text": "The Chronicler: One law of these lands, pilgrim: every gift here is GIVEN, never earned — received by living trust that follows. Your walking is thanks, not payment. Find the Keeper. The Garden needs you.",
       "voice": "en-GB-RyanNeural"
+    },
+    "codex_let_my_people_go": {
+      "file": "assets/vendor/voice/codex_let_my_people_go.mp3",
+      "text": "Let My People Go. Exodus 5:1 — Moses tells Pharaoh, \"Let my people go.\" Moses faces a king who thinks people are tools; God frees Israel before Sinai gives the law. Grace comes before command: deliverance is gift, obedience is gratitude. If the taskmaster still shouts in your head, hear the kinder voice — you are no longer a slave.",
+      "voice": "en-GB-RyanNeural"
+    },
+    "codex_indulgence_undone": {
+      "file": "assets/vendor/voice/codex_indulgence_undone.mp3",
+      "text": "Indulgence Undone. Tetzel sold what Luther found in Romans 1:17 — \"But the righteous shall live by faith.\" Pardon priced is pardon denied: grace is received by repentant faith, never bought. Christ will judge all at the Last Day (Matthew 25).",
+      "voice": "en-GB-RyanNeural"
     }
   }
 }

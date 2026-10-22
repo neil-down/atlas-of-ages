@@ -575,9 +575,8 @@
         `Press 2 — ${br.options[1].label}`
       ];
       openDialogue(speaker, lines, () => {
-        // E-advance alone never resolves: re-talk to choose. Keep quest active.
-        // If the player walked through with E only, pendingBranch stays so 1/2 still work.
-      });
+        // E-advance alone never resolves: re-talk to choose. pendingBranch stays so 1/2 still work.
+      }, 'blob');
       renderHUD();
       save();
       return;
@@ -642,9 +641,14 @@
 
   /* ---------- dialogue ---------- */
   const dlg = { open: false, lines: [], idx: 0, typing: false, full: '', npc: null, onDone: null, timer: 0 };
-  function openDialogue(npc, lines, onDone) {
+  /* mode: undefined/'lines' = per-line clips for npc.lines (default);
+     'blob' = these lines are NOT the npc's stock lines (branch prompts show
+     "Press 1/2" while clips would narrate the npc's unrelated greeting) —
+     read them as one utterance and never play per-line clips on advance. */
+  function openDialogue(npc, lines, onDone, mode) {
     try { AtlasVoice.cancel(); } catch (e) {}
     dlg.open = true; dlg.lines = lines.slice(); dlg.idx = 0; dlg.npc = npc; dlg.onDone = onDone || null;
+    dlg.perLine = mode !== 'blob';
     $('dialogue').classList.remove('hidden');
     $('dlg-emoji').textContent = npc.emoji;
     $('dlg-name').textContent = npc.name;
@@ -652,12 +656,16 @@
     try { document.body.classList.add('talking'); } catch (e) {}
     typeLine();
     try {
-      const nm = String((npc && npc.name) || '');
-      let mp3 = null;
-      if (/chronicler/i.test(nm)) mp3 = 'assets/vendor/voice/chronicler.mp3';
-      else if (/keeper/i.test(nm)) mp3 = 'assets/vendor/voice/keeper.mp3';
-      if (!speakClip('npc_' + String((npc && npc.id) || '') + '_0') && mp3) {
-        AtlasVoice.speak(lines.join(' ').slice(0, 280), mp3);
+      if (!dlg.perLine) {
+        AtlasVoice.speak(lines.join(' ').slice(0, 280));
+      } else {
+        const nm = String((npc && npc.name) || '');
+        let mp3 = null;
+        if (/chronicler/i.test(nm)) mp3 = 'assets/vendor/voice/chronicler.mp3';
+        else if (/keeper/i.test(nm)) mp3 = 'assets/vendor/voice/keeper.mp3';
+        if (!speakClip('npc_' + String((npc && npc.id) || '') + '_0') && mp3) {
+          AtlasVoice.speak(lines.join(' ').slice(0, 280), mp3);
+        }
       }
     } catch (e) {}
   }
@@ -696,7 +704,7 @@
       dlg.onDone = null;
       if (cb) cb();
     } else {
-      speakClip('npc_' + String((dlg.npc && dlg.npc.id) || '') + '_' + dlg.idx);
+      if (dlg.perLine) speakClip('npc_' + String((dlg.npc && dlg.npc.id) || '') + '_' + dlg.idx);
       typeLine();
     }
   }
@@ -1815,7 +1823,7 @@
         }
       } catch (e) {}
       body.innerHTML = (S.codex.length
-        ? S.codex.map((c) => `<div class="cx"><b>📜 ${c.title} <button type="button" class="cx-say" title="Hear this entry" aria-label="Hear ${voiceSlug(c.title)}">🔊</button></b><p>${c.text}</p><a href="${codexLink(c.title)}" target="_blank" rel="noopener">Read full chapter →</a></div>`).join('')
+        ? S.codex.map((c) => `<div class="cx"><b>📜 ${c.title} <button type="button" class="cx-say" title="Hear this entry" aria-label="Hear ${String(c.title).replace(/"/g, '&quot;')}">🔊</button></b><p>${c.text}</p><a href="${codexLink(c.title)}" target="_blank" rel="noopener">Read full chapter →</a></div>`).join('')
         : '<p class="empty">No codex entries — pick up glowing scrolls and finish quests.</p>') + wordsHtml;
       try {
         body.querySelectorAll('.cx-say').forEach((b, n) => {

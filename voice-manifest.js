@@ -71,6 +71,16 @@ window.ATLAS_VOICE_MANIFEST = {
       "text": "Homoousios. Nicaea, AD 325: 318 bishops by tradition confess Christ \"of one substance (homoousios) with the Father\" — fully God. He also became fully man, one Person in two natures (Chalcedon 451). Athanasius — exiled five times — anchored it in John 1:1 (\"the Word was God\"), John 8:58, and Thomas’s cry \"My Lord and my God!\" (John 20:28).",
       "voice": "en-GB-RyanNeural"
     },
+    "codex_indulgence_undone": {
+      "file": "assets/vendor/voice/codex_indulgence_undone.mp3",
+      "text": "Indulgence Undone. Tetzel sold what Luther found in Romans 1:17 — \"But the righteous shall live by faith.\" Pardon priced is pardon denied: grace is received by repentant faith, never bought. Christ will judge all at the Last Day (Matthew 25).",
+      "voice": "en-GB-RyanNeural"
+    },
+    "codex_let_my_people_go": {
+      "file": "assets/vendor/voice/codex_let_my_people_go.mp3",
+      "text": "Let My People Go. Exodus 5:1 — Moses tells Pharaoh, \"Let my people go.\" Moses faces a king who thinks people are tools; God frees Israel before Sinai gives the law. Grace comes before command: deliverance is gift, obedience is gratitude. If the taskmaster still shouts in your head, hear the kinder voice — you are no longer a slave.",
+      "voice": "en-GB-RyanNeural"
+    },
     "codex_man_s_chief_end": {
       "file": "assets/vendor/voice/codex_man_s_chief_end.mp3",
       "text": "Man’s Chief End. Westminster Shorter Catechism Q1 (1647): \"Man’s chief end is to glorify God, and to enjoy Him for ever.\" Three centuries of Reformed children memorized this first — enjoy is a duty, not a bonus.",
