@@ -109,6 +109,12 @@ on the timeline.
     cached in IndexedDB via the library, falls back to speechSynthesis with a
     toast. Never auto-loads; guarded try/catch, no `console.error`.
 
+## v1.8 — resurrection evidence (apologetics depth)
+
+- New skeptic in the Early Church: **Corinthian Doubter** ("The dead do not rise… give me evidence, not wishes"), same Socratic claim→evidence→yield pattern as Answering Arius.
+- Quest **❓ The Oldest Creed**: hear the objection → gather the creed relic → return. Reward codex **He Is Risen Indeed** — 1 Cor 15:3-8 as a creed Paul "received/delivered," early dating (skeptical scholars included), named witnesses (Peter, the Twelve, 500 still living c. AD 55, James, Paul), and the enemy concession of the empty tomb (Matt 28:13). Nuanced, no overclaim.
+- Verify: `validate CONTENT OK`, `depth DEPTH TARGET MET` (NPCs 75, codex 32, relics 50), `smoke errs:[]`, and a targeted headless probe confirms accept→gather→return→codex with zero errors.
+
 ## Verify
 
 - `npm run validate` — map/content gate (rectangular maps, known tiles, in-bounds spawns, quest references, relic counts, 4-event trials)

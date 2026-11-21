@@ -450,7 +450,10 @@ window.ATLAS = {
           lines: ['I have kept all these things in my heart since Bethlehem.', 'Tell Paul what you have seen — every witness matters.'] },
         { id: 'paul', x: 12, y: 20, name: 'Paul', emoji: '📜', color: '#90be6d',
           lines: ['From persecutor to preacher — grace has a sense of humor.', 'Wolves circle the young flock. Drive back 2 shadows with E, then tell Stephen all is well.'],
-          quest: 'wolves' }
+          quest: 'wolves' },
+        { id: 'doubter', x: 33, y: 5, name: 'Corinthian Doubter', emoji: '❓', color: '#8d99ae',
+          lines: ['The dead do not rise. A walking corpse is a tale for children — give me evidence, not wishes.', 'Bring me the oldest creed you can find — the one Paul received and delivered — and I will weigh it.'],
+          quest: 'resurrection' }
       ],
       relics: [
         { id: 'bread1', x: 19, y: 4, name: 'Bread', emoji: '🍞', questId: 'bread' },
@@ -460,7 +463,8 @@ window.ATLAS = {
         { id: 'scroll-fire', x: 34, y: 21, name: 'Scroll of Fire', emoji: '📜',
           codex: { title: 'Wind and Fire', text: 'Acts 2: a sound like violent wind, tongues as of fire, and suddenly Galileans speak the tongues of a dozen nations. Three thousand believe in one day — the church’s birthday party.' } },
         { id: 'scroll-chief-end', x: 20, y: 9, name: 'Scroll of the Chief End', emoji: '📜',
-          codex: { title: 'Man’s Chief End', text: 'Westminster Shorter Catechism Q1 (1647): "Man’s chief end is to glorify God, and to enjoy Him for ever." Three centuries of Reformed children memorized this first — enjoy is a duty, not a bonus.' } }
+          codex: { title: 'Man’s Chief End', text: 'Westminster Shorter Catechism Q1 (1647): "Man’s chief end is to glorify God, and to enjoy Him for ever." Three centuries of Reformed children memorized this first — enjoy is a duty, not a bonus.' } },
+        { id: 'scroll-creed', x: 6, y: 14, name: 'The Oldest Creed', emoji: '📜', questId: 'resurrection' }
       ],
       quests: [
         { id: 'bread', name: '🍞 The Fellowship Meal', giver: 'stephen',
@@ -474,7 +478,11 @@ window.ATLAS = {
         { id: 'wolves', name: '🐺 Guard the Flock', giver: 'paul',
           briefing: 'Drive back 2 shadows, then tell Stephen.',
           steps: [{ text: 'Defeat shadows', slay: 2 }, { text: 'Tell Stephen', talk: 'stephen' }],
-          reward: { light: 14, codex: { title: 'Wolves Among Sheep', text: 'Acts 20:29 — Paul warns that wolves will come. The shepherd’s answer is older than armor: stay awake, stay together, and strike when darkness closes in.' } } }
+          reward: { light: 14, codex: { title: 'Wolves Among Sheep', text: 'Acts 20:29 — Paul warns that wolves will come. The shepherd’s answer is older than armor: stay awake, stay together, and strike when darkness closes in.' } } },
+        { id: 'resurrection', name: '❓ The Oldest Creed', giver: 'doubter',
+          briefing: 'Hear the objection, bring the oldest creed, return.',
+          steps: [{ text: 'Hear the doubter', talk: 'doubter' }, { text: 'Find the oldest creed', need: 1 }, { text: 'Return to the doubter', talk: 'doubter' }],
+          reward: { light: 14, codex: { title: 'He Is Risen Indeed', text: '1 Corinthians 15:3-8 is a creed Paul "received" and "delivered" — rabbinic terms for handing on fixed tradition. Most scholars, skeptical ones included, date it to within a few years of the cross: too early for legend to replace the core. It names witnesses — Peter, the Twelve, five hundred at once (most still alive to be questioned when Paul wrote, c. AD 55), James the skeptic brother, and Paul the persecutor. The authorities who could have produced the body instead claimed it stolen (Matt 28:13) — conceding the tomb was empty. The disciples went from cowering to bold proclamation, and would not die for what they knew they had invented.' } } }
       ],
       trial: {
         title: '⏳ Order the Church',
