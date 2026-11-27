@@ -25,11 +25,13 @@ window.atlasFX = (function () {
   var letterbox = { t: 0, target: 0, amt: 0 };
   var parts = [];
   var vig = 0;
-  // The sky, parallax silhouettes and halo are STATIC for an era - they only
-  // change when the era changes. Rendering them every frame cost the game
-  // 3x its frame budget (47fps -> 16.7, caught by the perf gate). They are
-  // now pre-rendered once per era to an offscreen canvas and blitted.
-  var cache = null;
+  // Each band is pre-rendered once per era to its own offscreen canvas, then
+  // blitted at a different speed as the player walks — real depth parallax for
+  // a handful of drawImage calls (the perf gate previously rejected per-frame
+  // painting at 47fps -> 16.7fps).
+  var layers = null;
+  var focus = { x: 0, y: 0 };
+  var PAD = 160;   // side margin on band canvases so a shifted blit never wraps
 
   // era -> composition. Eight eras, eight distinct skies and weathers.
   var ERAS = {
@@ -143,21 +145,18 @@ window.atlasFX = (function () {
     }
   }
 
-  // Build the era's static image once: sky, halo, and the three parallax bands.
-  // Re-seeded per era so the composition is deterministic and identical for
-  // every player of that era.
+  // Build the era's layers once. Sky + halo on one canvas; each parallax band
+  // on its own transparent canvas so it can move at its own depth speed.
+  // Re-seeded per era so the composition is deterministic for every player.
   function buildCache(W, H) {
     try {
-      var c = document.createElement('canvas');
-      c.width = W; c.height = H;
-      var g = c.getContext ? c.getContext('2d') : null;
-      if (!g) return null;
       var s = ERAS[era] || ERAS[0];
-
+      var sky = document.createElement('canvas'); sky.width = W; sky.height = H;
+      var g = sky.getContext ? sky.getContext('2d') : null;
+      if (!g) return null;
       var grd = g.createLinearGradient(0, 0, 0, H);
       grd.addColorStop(0, s.sky[0]); grd.addColorStop(0.6, s.sky[1]); grd.addColorStop(1, s.sky[2]);
       g.globalAlpha = 1; g.fillStyle = grd; g.fillRect(0, 0, W, H);
-
       var lx = s.light * W, ly = H * 0.24;
       var halo = g.createRadialGradient(lx, ly, 8, lx, ly, 300);
       halo.addColorStop(0, s.tint); halo.addColorStop(1, 'rgba(0,0,0,0)');
@@ -165,18 +164,36 @@ window.atlasFX = (function () {
       g.beginPath(); g.arc(lx, ly, 300, 0, 6.2832); g.fill();
       g.globalAlpha = 1;
 
-      var bands = [
-        { kind: s.far, y: H * 0.6, amp: 22, alpha: 0.55, depth: 1 },
-        { kind: s.mid, y: H * 0.74, amp: 22, alpha: 0.8, depth: 2 },
-        { kind: s.near, y: H * 0.9, amp: 22, alpha: 0.7, depth: 3 }
+      var defs = [
+        { key: 'far', kind: s.far, y: H * 0.60, amp: 22, alpha: 0.55 },
+        { key: 'mid', kind: s.mid, y: H * 0.74, amp: 22, alpha: 0.80 },
+        { key: 'near', kind: s.near, y: H * 0.90, amp: 22, alpha: 0.70 }
       ];
-      for (var i = 0; i < bands.length; i++) {
-        var b = bands[i];
-        g.save(); g.translate(Math.sin(0.06 * (i + 1)) * 8 * (i + 1), 0);
-        paintBand(g, W, H, b);
-        g.restore();
+      var out = { sky: sky, far: null, mid: null, near: null, cloud: null };
+      for (var i = 0; i < defs.length; i++) {
+        var d = defs[i], c = document.createElement('canvas');
+        c.width = W + PAD; c.height = H;
+        var cg = c.getContext ? c.getContext('2d') : null;
+        if (!cg) continue;
+        cg.save(); cg.translate(Math.sin(0.06 * (i + 1)) * 8 * (i + 1), 0);
+        paintBand(cg, W + PAD, H, { kind: d.kind, y: d.y, amp: d.amp, alpha: d.alpha });
+        cg.restore();
+        out[d.key] = c;
       }
-      return c;
+      // Wide soft cloud band, cached like the silhouettes and drifted by frame.
+      var cc = document.createElement('canvas'); cc.width = W + PAD; cc.height = H;
+      var cg2 = cc.getContext ? cc.getContext('2d') : null;
+      if (cg2) {
+        for (var k = 0; k < 12; k++) {
+          var cx = rnd() * (W + PAD), cy = H * (0.07 + rnd() * 0.2), rw = 110 + rnd() * 150, rh = 12 + rnd() * 22;
+          var cl = cg2.createRadialGradient(cx, cy, 2, cx, cy, rw);
+          cl.addColorStop(0, 'rgba(255,250,235,0.12)'); cl.addColorStop(1, 'rgba(255,250,235,0)');
+          cg2.save(); cg2.translate(cx, cy); cg2.scale(1, rh / rw); cg2.translate(-cx, -cy);
+          cg2.fillStyle = cl; cg2.beginPath(); cg2.arc(cx, cy, rw, 0, 6.2832); cg2.fill(); cg2.restore();
+        }
+        out.cloud = cc;
+      }
+      return out;
     } catch (e) { return null; }
   }
 
@@ -197,10 +214,32 @@ window.atlasFX = (function () {
     k(g, W, H, b.y, b.amp, b.alpha);
   }
 
+  function blitLayer(g, img, W, H, off) {
+    // Single blit: the cached canvas is PAD wider than the screen, so any
+    // parallax offset still covers the viewport without a wrap pass.
+    try { g.drawImage(img, -PAD / 2 + off, 0, W + PAD, H); } catch (e) {}
+  }
+
   function draw(W, H, dt) {
-    if (!cache) cache = buildCache(W, H);
+    if (!layers) layers = buildCache(W, H);
     var g = ctx, s = ERAS[era] || ERAS[0], t = performance.now() / 1000;
-    if (cache) { try { g.drawImage(cache, 0, 0, W, H); } catch (e) {} }
+    if (layers) {
+      try { g.drawImage(layers.sky, 0, 0, W, H); } catch (e) {}
+      // The map fits the screen, so there is no camera scroll to parallax
+      // against. Drive depth from the player's position instead: distant
+      // bands drift least, near bands most, as the pilgrim walks. A slow
+      // sine drift on the clouds keeps the sky alive when standing still.
+      var fx = focus.x / W - 0.5;
+      var bands = [
+        { k: 'cloud', dx: fx * 26 + Math.sin(t * 0.12) * 14 },
+        { k: 'far', dx: fx * 34 },
+        { k: 'mid', dx: fx * 74 },
+        { k: 'near', dx: fx * 132 }
+      ];
+      for (var bi = 0; bi < bands.length; bi++) {
+        if (layers[bands[bi].k]) blitLayer(g, layers[bands[bi].k], W, H, bands[bi].dx);
+      }
+    }
     // weather is the only per-frame layer
     for (var i = 0; i < parts.length; i++) {
       var p = parts[i];
@@ -231,7 +270,7 @@ window.atlasFX = (function () {
     era = Math.max(0, Math.min(7, Number(n) || 0));
     seed = hash('atlas-era-' + era) || 1;
     var s = ERAS[era] || ERAS[0];
-    cache = null;
+    layers = null;
     setParts(s.count, s.parts);
     return era;
   }
@@ -240,9 +279,11 @@ window.atlasFX = (function () {
   function setVignette(v) { vig = v || 0; }        // + = danger, - = radiance
   function setLetterbox(on) { letterbox.target = on ? 1 : 0; }
 
-  // Called from the engine each frame with the live canvas + delta.
-  function frame(W, H, dt) {
+  // Called from the engine each frame with the live canvas, delta, and the
+  // player's screen position (drives the depth parallax).
+  function frame(W, H, dt, p) {
     if (!ctx || !cv) return;
+    if (p && typeof p.x === 'number') { focus.x = p.x; focus.y = p.y || 0; }
     try {
       if (shake.t > 0) shake.t -= dt;
       if (letterbox.amt !== letterbox.target) {

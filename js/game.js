@@ -2307,8 +2307,9 @@
         if (!window.atlasFX._mounted) { window.atlasFX.mount(cv); window.atlasFX._mounted = true; }
         if (window.atlasFX._era !== S.eraIdx) { window.atlasFX.setEra(S.eraIdx); window.atlasFX._era = S.eraIdx; }
     if (window.atlasMusic && window.atlasMusic.era !== S.eraIdx) { window.atlasMusic.setEra(S.eraIdx); }
-        window.atlasFX.frame(cv.width, cv.height, Math.min(0.05, engine.dt || 0.016));
-        if (!window.atlasFX.isReduced()) window.atlasFX.frame(cv.width, cv.height, Math.min(0.05, engine.dt || 0.016));
+        var fxDt = Math.min(0.05, engine.dt || 0.016);
+        var fxP = { x: p.x - cam.x, y: p.y - cam.y };
+        window.atlasFX.frame(cv.width, cv.height, fxDt, fxP);
       }
     } catch (e) {}
     // The presentation layer supplies its own animated sky, so the flat one
@@ -2345,6 +2346,13 @@
     actors.push({ y: p.y, me: true });
     actors.sort((a, b) => a.y - b.y);
     for (const a of actors) {
+      // Ground contact shadow — the strongest cheap 2.5D cue. Foes already
+      // have one in drawFoes; without it the player and NPCs read as decals.
+      ctx.save(); ctx.globalAlpha = 0.3; ctx.fillStyle = '#000';
+      if (a.me) { ctx.beginPath(); ctx.ellipse(p.x - cam.x, p.y + 9, 13, 5, 0, 0, 6.2832); ctx.fill(); }
+      else { const sx = (a.n.x + 0.5) * TS - cam.x, sy = (a.n.y + 0.5) * TS - cam.y;
+             ctx.beginPath(); ctx.ellipse(sx, sy + 9, 11, 4, 0, 0, 6.2832); ctx.fill(); }
+      ctx.restore();
       if (a.me) {
         // mercy blink while invulnerable
         if (!(p.iframes > 0 && Math.floor(engine.t * 12) % 2 === 0)) {

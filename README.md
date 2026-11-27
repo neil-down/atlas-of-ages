@@ -115,6 +115,13 @@ on the timeline.
 - Quest **❓ The Oldest Creed**: hear the objection → gather the creed relic → return. Reward codex **He Is Risen Indeed** — 1 Cor 15:3-8 as a creed Paul "received/delivered," early dating (skeptical scholars included), named witnesses (Peter, the Twelve, 500 still living c. AD 55, James, Paul), and the enemy concession of the empty tomb (Matt 28:13). Nuanced, no overclaim.
 - Verify: `validate CONTENT OK`, `depth DEPTH TARGET MET` (NPCs 75, codex 32, relics 50), `smoke errs:[]`, and a targeted headless probe confirms accept→gather→return→codex with zero errors.
 
+## v1.9 — 2.5D depth pass
+
+- Split the era backdrop into independent cached layers (sky, cloud, far, mid, near) and drive each at a different speed from the player's position — real parallax depth even though the map fits the screen and never scrolls.
+- Added a slow drifting cloud band and ground-contact shadows under the player and NPCs (foes already had them), so actors read as objects in a space rather than decals on a grid.
+- Fixed a pre-existing double `atlasFX.frame()` call that rendered the whole backdrop twice per frame. Padded the cached bands so a shifted blit needs no wrap pass. Net perf: calm 33.5 / combat 34.7 fps headless (floor 20); previously 18.8 after the naive change, originally ~54 before the depth pass.
+- Verify: `validate CONTENT OK`, `depth DEPTH TARGET MET`, `pwa:check 248 passed`, `perf OK`, `smoke errs:[]`.
+
 ## Verify
 
 - `npm run validate` — map/content gate (rectangular maps, known tiles, in-bounds spawns, quest references, relic counts, 4-event trials)
