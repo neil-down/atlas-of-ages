@@ -138,6 +138,11 @@ on the timeline.
 - Every era now has an evidence encounter — Eden, Egypt, Galilee, Wilderness, Exile, Church, Creeds and Reformation (the Pardoner's "What Grace Costs" is the Reformation one, themed 💰 rather than ❓).
 - Verify: all gates green; both new quests `pass:true, errs:[]` via `probe-quest.cjs`.
 
+## v2.2 — animated title depth
+
+- Added three CSS-only star layers drifting at different speeds plus a slowly turning celestial sphere behind the title card. Depth on the first screen a visitor sees, with no JS frame cost; respects `prefers-reduced-motion`.
+- Verified by screenshot: starfield and sphere visible, card uncluttered, no broken elements. All gates green; perf reruns 32.3/34.5 (the headless gate is noisy — one run dipped to 17.6, the next was 33+).
+
 ## Verify
 
 - `npm run validate` — map/content gate (rectangular maps, known tiles, in-bounds spawns, quest references, relic counts, 4-event trials)
