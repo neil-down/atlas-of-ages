@@ -122,6 +122,15 @@ on the timeline.
 - Fixed a pre-existing double `atlasFX.frame()` call that rendered the whole backdrop twice per frame. Padded the cached bands so a shifted blit needs no wrap pass. Net perf: calm 33.5 / combat 34.7 fps headless (floor 20); previously 18.8 after the naive change, originally ~54 before the depth pass.
 - Verify: `validate CONTENT OK`, `depth DEPTH TARGET MET`, `pwa:check 248 passed`, `perf OK`, `smoke errs:[]`.
 
+## v2.0 — three more skeptics + textured ground
+
+- **Egypt — Skeptical Scribe** + "The Finger of God": the magicians replicate the early plagues until the gnats (Ex 8:18) and concede "the finger of God." Codex states the limit honestly — the text does not claim every plague was publicly undeniable.
+- **Wilderness — Weary Traveler** + "Forty Years of Testing": Deut 8:2-4 (humble/test, clothes not worn out) held alongside the unsoftened judgment of Num 14 and 1 Cor 10:1-11. Care inside discipline, not comfort that denies the hard parts.
+- **Exile — Babylonian Courtier** + "A Dated Hope": Jer 25:11-12 / 29:10 and the Cyrus decree (Ezra 1, 538 BC), with a candid note on how critical scholarship dates Isa 40-55.
+- Procedural per-era ground texture baked into the static layer: tile bevel plus grass/sand-ripple/stone-joint marks. Built once per era, no per-frame cost.
+- Added the missing `scripts/probe-quest.cjs` the skill referenced; all three new quests verified `pass:true, errs:[]`.
+- Verify: `validate CONTENT OK`, `depth DEPTH TARGET MET`, `pwa:check 248 passed`, `perf OK` (reruns 31.9/36.2 and 33.2/37.2), `smoke errs:[]`.
+
 ## Verify
 
 - `npm run validate` — map/content gate (rectangular maps, known tiles, in-bounds spawns, quest references, relic counts, 4-event trials)

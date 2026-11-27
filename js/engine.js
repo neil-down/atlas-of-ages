@@ -236,6 +236,43 @@
       return era.map[ty][tx];
     }
 
+    /* Per-era ground texture baked into the static layer once per era.
+       A 1px bevel makes each tile read as a raised block, and each age gets
+       its own marks (grass, sand ripples, stone joints) so the world stops
+       looking like an untextured checkerboard. Purely visual; no gameplay. */
+    paintGroundTexture(g, era, ch, tx, ty, px, py, ts) {
+      if (ch === '~') return;
+      var h = function (n) {
+        var v = (Math.imul(tx, 374761393) + Math.imul(ty, 668265263) + Math.imul(n, 2246822519)) | 0;
+        v = Math.imul(v ^ (v >>> 13), 1274126177);
+        return ((v ^ (v >>> 16)) >>> 0) / 4294967296;
+      };
+      g.fillStyle = 'rgba(255,255,255,0.045)';
+      g.fillRect(px, py, ts, 1); g.fillRect(px, py, 1, ts);
+      g.fillStyle = 'rgba(0,0,0,0.11)';
+      g.fillRect(px, py + ts - 1, ts, 1); g.fillRect(px + ts - 1, py, 1, ts);
+      var id = era.id, i, x, y;
+      if (id === 'eden' || id === 'galilee') {
+        g.strokeStyle = 'rgba(150,215,140,0.22)'; g.lineWidth = 1;
+        for (i = 0; i < 3; i++) {
+          x = px + 3 + h(i) * (ts - 6); y = py + 4 + h(i + 7) * (ts - 8);
+          g.beginPath(); g.moveTo(x, y + 3); g.lineTo(x, y); g.lineTo(x + 2, y - 2); g.stroke();
+        }
+      } else if (id === 'egypt' || id === 'wilderness') {
+        g.strokeStyle = 'rgba(255,225,170,0.17)'; g.lineWidth = 1;
+        for (i = 0; i < 2; i++) {
+          y = py + 6 + h(i) * 12;
+          g.beginPath(); g.moveTo(px + 3, y); g.quadraticCurveTo(px + 12, y - 2, px + 21, y); g.stroke();
+        }
+      } else {
+        g.strokeStyle = 'rgba(0,0,0,0.17)'; g.lineWidth = 1;
+        y = py + 12;
+        g.beginPath(); g.moveTo(px + 2, y); g.lineTo(px + ts - 3, y); g.stroke();
+        x = px + 6 + Math.floor(h(3) * 3) * 6;
+        g.beginPath(); g.moveTo(x, py + 2); g.lineTo(x, y - 1); g.stroke();
+      }
+    }
+
     /* Static world cache: everything that never animates is pre-rendered
        once per era into an offscreen canvas. Dynamic tiles (water shimmer,
        flames, portal pulse, flower twinkle) are drawn live on top. */
@@ -258,6 +295,7 @@
             } else {
               g.fillStyle = alt ? era.ground[0] : era.ground[1];
               g.fillRect(px, py, ts, ts);
+              this.paintGroundTexture(g, era, ch, tx, ty, px, py, ts);
               if (ch === ',' || ch === '*') {
                 g.fillStyle = 'rgba(0,0,0,0.12)';
                 g.fillRect(px + 5, py + 14, 3, 5);

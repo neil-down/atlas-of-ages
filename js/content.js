@@ -123,7 +123,10 @@ window.ATLAS = {
           lines: ['More bricks! Pharaoh’s quota never sleeps.', 'You carry straw? The people will sing of you.'] },
         { id: 'elder', x: 33, y: 11, name: 'Elder', emoji: '🧓', color: '#e9c46a',
           lines: ['Child, do you know the song of the sea? Bring me 3 river reeds and I will teach you.'],
-          quest: 'song' }
+          quest: 'song' },
+        { id: 'scribe', x: 33, y: 5, name: 'Skeptical Scribe', emoji: '❓', color: '#8d99ae',
+          lines: ['Amun built these temples. Yours is a slaves’ god — no city, no army, no temple of his own.', 'Your magicians matched our plagues until they could not. Bring me the record of that hour and I will weigh it.'],
+          quest: 'finger' }
       ],
       relics: [
         { id: 'straw1', x: 6, y: 19, name: 'Straw', emoji: '🌾', questId: 'straw' },
@@ -135,7 +138,8 @@ window.ATLAS = {
         { id: 'reed2', x: 9, y: 11, name: 'Reed', emoji: '🎋', questId: 'song' },
         { id: 'reed3', x: 12, y: 12, name: 'Reed', emoji: '🎋', questId: 'song' },
         { id: 'scroll-ex', x: 33, y: 20, name: 'Scroll of the Sea', emoji: '📜',
-          codex: { title: 'The Red Sea', text: 'Exodus 14: the sea parts, Israel walks through on dry ground. The Song of Moses (Exodus 15) is one of the oldest poems in the Bible.' } }
+          codex: { title: 'The Red Sea', text: 'Exodus 14: the sea parts, Israel walks through on dry ground. The Song of Moses (Exodus 15) is one of the oldest poems in the Bible.' } },
+        { id: 'scroll-magicians', x: 6, y: 14, name: 'The Magicians’ Record', emoji: '📜', questId: 'finger' }
       ],
       quests: [
         { id: 'straw', name: '🌾 Bricks Without Straw', giver: 'miriam',
@@ -145,7 +149,11 @@ window.ATLAS = {
         { id: 'song', name: '🎶 Song of the Sea', giver: 'elder',
           briefing: 'Bring 3 river reeds to the Elder.',
           steps: [{ text: 'Gather reeds', need: 3 }, { text: 'Return to the Elder', talk: 'elder' }],
-          reward: { light: 12, codex: { title: 'Miriam’s Tambourine', text: 'Exodus 15:20 — Miriam leads the women with tambourines and dancing. Music was Israel’s first history book: they sang what God had done so they would never forget.' } } }
+          reward: { light: 12, codex: { title: 'Miriam’s Tambourine', text: 'Exodus 15:20 — Miriam leads the women with tambourines and dancing. Music was Israel’s first history book: they sang what God had done so they would never forget.' } } },
+        { id: 'finger', name: '❓ The Finger of God', giver: 'scribe',
+          briefing: 'Hear the objection, bring the magicians’ record, return.',
+          steps: [{ text: 'Hear the scribe', talk: 'scribe' }, { text: 'Find the record', need: 1 }, { text: 'Return to the scribe', talk: 'scribe' }],
+          reward: { light: 14, codex: { title: 'The Finger of God', text: 'Exodus 7-8: Egypt’s magicians reproduce the first plagues by their arts — until the gnats (Ex 8:18). There they stop and tell Pharaoh, "This is the finger of God." The text does not claim every plague was publicly undeniable; it locates the turn where even the opposition conceded a power beyond their own. The plagues are framed as judgment on Egypt’s gods (Ex 12:12) and as the release of a people God had heard groaning (Ex 3:7-8) — not a spectacle for its own sake.' } } }
       ],
       trial: {
         title: '⏳ Order the Exodus',
@@ -284,7 +292,10 @@ window.ATLAS = {
           lines: ['The murmurs take shape in the dark, friend — frightening shadows.', 'Stay close and be brave: drive back 2 shadows and the camp will rest. Use E when they close in!'],
           quest: 'murmurs' },
         { id: 'cook', x: 14, y: 18, name: 'Cook', emoji: '👩‍🍳', color: '#e9c46a',
-          lines: ['Manna again! Grind it, bake it — it tastes like honey wafers.', 'They say the rock followed them. Drink deep, traveler.'] }
+          lines: ['Manna again! Grind it, bake it — it tastes like honey wafers.', 'They say the rock followed them. Drink deep, traveler.'] },
+        { id: 'weary', x: 33, y: 5, name: 'Weary Traveler', emoji: '❓', color: '#8d99ae',
+          lines: ['A loving God does not march his children into a desert to die. Forty years of sand is cruelty dressed up as a plan.', 'They say the desert was a test with a purpose. Bring me the word that explains it — and do not soften the deaths.'],
+          quest: 'testing' }
       ],
       relics: [
         { id: 'manna1', x: 7, y: 4, name: 'Manna', emoji: '🥖', questId: 'manna' },
@@ -296,7 +307,8 @@ window.ATLAS = {
         { id: 'water2', x: 26, y: 3, name: 'Water', emoji: '💧', questId: 'water' },
         { id: 'water3', x: 23, y: 5, name: 'Water', emoji: '💧', questId: 'water' },
         { id: 'scroll-man', x: 33, y: 12, name: 'Scroll of Manna', emoji: '📜',
-          codex: { title: 'Manna', text: 'Exodus 16: thin flakes like frost, tasting of honey wafers. One omer per person — no storing (except before the Sabbath). God teaches daily dependence.' } }
+          codex: { title: 'Manna', text: 'Exodus 16: thin flakes like frost, tasting of honey wafers. One omer per person — no storing (except before the Sabbath). God teaches daily dependence.' } },
+        { id: 'scroll-testing', x: 6, y: 14, name: 'The Testing Scroll', emoji: '📜', questId: 'testing' }
       ],
       quests: [
         { id: 'manna', name: '🥖 Morning Manna', giver: 'guide',
@@ -310,7 +322,11 @@ window.ATLAS = {
         { id: 'murmurs', name: '🗡️ Against the Murmurs', giver: 'caleb',
           briefing: 'Drive back 2 shadows. Strike with E when they close in.',
           steps: [{ text: 'Defeat shadows', slay: 2 }],
-          reward: { light: 14, codex: { title: 'Caleb’s Different Spirit', text: 'Numbers 14:24 — Caleb "has a different spirit and has followed me fully." Courage, in the Bible, is rarely the absence of giants. It is trust in the middle of them.' } } }
+          reward: { light: 14, codex: { title: 'Caleb’s Different Spirit', text: 'Numbers 14:24 — Caleb "has a different spirit and has followed me fully." Courage, in the Bible, is rarely the absence of giants. It is trust in the middle of them.' } } },
+        { id: 'testing', name: '❓ Forty Years of Testing', giver: 'weary',
+          briefing: 'Hear the objection, bring the testing scroll, return.',
+          steps: [{ text: 'Hear the traveler', talk: 'weary' }, { text: 'Find the scroll', need: 1 }, { text: 'Return to the traveler', talk: 'weary' }],
+          reward: { light: 14, codex: { title: 'Care Inside Discipline', text: 'Deuteronomy 8:2-4 says the forty years were "to humble you and test you, to know what was in your heart" — and that their clothes did not wear out and their feet did not swell. Care inside discipline, not carelessness. Scripture does not soften the judgment: that generation died in the wilderness after refusing the land (Numbers 14). The same desert gave manna, water from the rock, quail and the law. First Corinthians 10:1-11 reads it all as written "for our instruction" — formation, not abandonment. Comfort that denies the hard parts is not the Bible’s comfort.' } } }
       ],
       trial: {
         title: '⏳ Order the Wilderness',
@@ -368,7 +384,10 @@ window.ATLAS = {
           lines: ['Jeremiah’s letter must reach every family: build houses, plant gardens, seek the city’s welfare.', 'Carry 3 sealed letters for me — the exiles must hear hope.'],
           quest: 'letters' },
         { id: 'weaver', x: 20, y: 20, name: 'Weaver', emoji: '🧵', color: '#b08968',
-          lines: ['By the rivers of Babylon we hung our harps — but I kept one string.', 'Sing quietly, traveler. Even here, songs grow.'] }
+          lines: ['By the rivers of Babylon we hung our harps — but I kept one string.', 'Sing quietly, traveler. Even here, songs grow.'] },
+        { id: 'courtier', x: 33, y: 5, name: 'Babylonian Courtier', emoji: '❓', color: '#8d99ae',
+          lines: ['Your city is ash, your temple a ruin. A god who cannot keep his own house is no god at all.', 'You say this was planned? Bring me the word spoken before the walls fell and I will weigh it.'],
+          quest: 'decree' }
       ],
       relics: [
         { id: 'lamp1', x: 16, y: 4, name: 'Oil lamp', emoji: '🏮', questId: 'lamps' },
@@ -378,7 +397,8 @@ window.ATLAS = {
         { id: 'letter2', x: 12, y: 20, name: 'Sealed letter', emoji: '✉️', questId: 'letters' },
         { id: 'letter3', x: 6, y: 9, name: 'Sealed letter', emoji: '✉️', questId: 'letters' },
         { id: 'scroll-riv', x: 35, y: 12, name: 'Scroll of the River', emoji: '📜',
-          codex: { title: 'By the Rivers of Babylon', text: 'Psalm 137: the exiles weep, remembering Zion. Exile was God’s just discipline for long rebellion — yet with mercy. Babylon’s gardens were a wonder — yet God’s people learned home is promise, and one day Christ will judge all with mercy and justice (Matthew 25; Revelation 20).' } }
+          codex: { title: 'By the Rivers of Babylon', text: 'Psalm 137: the exiles weep, remembering Zion. Exile was God’s just discipline for long rebellion — yet with mercy. Babylon’s gardens were a wonder — yet God’s people learned home is promise, and one day Christ will judge all with mercy and justice (Matthew 25; Revelation 20).' } },
+        { id: 'scroll-jeremiah', x: 6, y: 14, name: 'Jeremiah’s Scroll', emoji: '📜', questId: 'decree' }
       ],
       quests: [
         { id: 'lamps', name: '🏮 Lamps in Exile', giver: 'daniel',
@@ -392,7 +412,11 @@ window.ATLAS = {
         { id: 'still', name: '🦁 Be Still', giver: 'daniel',
           briefing: 'Drive back 2 shadows. The lions’ den taught Daniel: stillness is strength.',
           steps: [{ text: 'Defeat shadows', slay: 2 }],
-          reward: { light: 14, codex: { title: 'The Lions’ Den', text: 'Daniel 6: a night among hungry lions — and not a scratch. Darius the king cannot sleep; Daniel can. Peace is the real miracle in the den.' } } }
+          reward: { light: 14, codex: { title: 'The Lions’ Den', text: 'Daniel 6: a night among hungry lions — and not a scratch. Darius the king cannot sleep; Daniel can. Peace is the real miracle in the den.' } } },
+        { id: 'decree', name: '❓ The Seventy Years', giver: 'courtier',
+          briefing: 'Hear the objection, bring Jeremiah’s scroll, return.',
+          steps: [{ text: 'Hear the courtier', talk: 'courtier' }, { text: 'Find the scroll', need: 1 }, { text: 'Return to the courtier', talk: 'courtier' }],
+          reward: { light: 14, codex: { title: 'A Dated Hope', text: 'Jeremiah 25:11-12 announces seventy years of Babylonian rule, and Jeremiah 29:10 promises a return when that span is complete. Isaiah 44:28-45:1 goes further, naming Cyrus as the ruler who will release the captives — critical scholarship reads those chapters as addressed to exiles already in Babylon, the traditional view as prophecy beforehand. Either way the text presents exile as covenant discipline with a horizon, not a defeated god, and Ezra 1 records Cyrus’s decree going out (538 BC). A claim with a date can be checked against the calendar — unusual in ancient apology.' } } }
       ],
       trial: {
         title: '⏳ Order the Exile',
