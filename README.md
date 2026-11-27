@@ -131,6 +131,13 @@ on the timeline.
 - Added the missing `scripts/probe-quest.cjs` the skill referenced; all three new quests verified `pass:true, errs:[]`.
 - Verify: `validate CONTENT OK`, `depth DEPTH TARGET MET`, `pwa:check 248 passed`, `perf OK` (reruns 31.9/36.2 and 33.2/37.2), `smoke errs:[]`.
 
+## v2.1 — skeptic set complete
+
+- **Eden — The Questioner** + "A Gift Before a Command": Gen 2:16-17 gives the gift before the restriction, Gen 3:1 twists it into a question, and Gen 3:15 promises rescue in the same chapter as the fall.
+- **Galilee — The Cynic** + "Public Signs": Mark 2:1-12 as a public healing before opponents, tied to the forgiveness claim, with skeptics named in the narratives (Mark 3:22; John 11:47). Codex admits an ancient report cannot be rerun in a lab.
+- Every era now has an evidence encounter — Eden, Egypt, Galilee, Wilderness, Exile, Church, Creeds and Reformation (the Pardoner's "What Grace Costs" is the Reformation one, themed 💰 rather than ❓).
+- Verify: all gates green; both new quests `pass:true, errs:[]` via `probe-quest.cjs`.
+
 ## Verify
 
 - `npm run validate` — map/content gate (rectangular maps, known tiles, in-bounds spawns, quest references, relic counts, 4-event trials)

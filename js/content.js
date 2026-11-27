@@ -45,7 +45,10 @@ window.ATLAS = {
         { id: 'dove', x: 12, y: 16, name: 'Dove', emoji: '🕊️', color: '#edf2f4', animal: true,
           lines: ['Coo... peace to you, traveler.'], questStep: 'animals' },
         { id: 'lamb', x: 30, y: 20, name: 'Lamb', emoji: '🐑', color: '#fefae0', animal: true,
-          lines: ['Baa! The grass here is wonderful.'], questStep: 'animals' }
+          lines: ['Baa! The grass here is wonderful.'], questStep: 'animals' },
+        { id: 'questioner', x: 34, y: 10, name: 'The Questioner', emoji: '❓', color: '#8d99ae',
+          lines: ['Did God really say you may not eat? Who decides what is good and what is evil?', 'You call the command a gift. Bring me the word that came before the tree — and the word that came after.'],
+          quest: 'word' }
       ],
       relics: [
         { id: 'fig', x: 6, y: 2, name: 'Fig', emoji: '🍈', questId: 'fruit' },
@@ -55,7 +58,8 @@ window.ATLAS = {
         { id: 'scroll-eden', x: 19, y: 7, name: 'Scroll of Beginnings', emoji: '📜',
           codex: { title: 'The Garden', text: 'Genesis 1–2: God plants a garden in Eden. Four rivers water it. Adam is placed there "to work it and keep it" — the first job in history was gardening!' } },
         { id: 'scroll-grace', x: 28, y: 18, name: 'Scroll of Grace', emoji: '📜',
-          codex: { title: 'Grace Alone', text: 'Ephesians 2:8-10 — "For by grace you have been saved through faith... not a result of works." The whole Atlas runs on this engine: God gives, we receive by living trust — faith alone, never alone (James 2:17) — and our walking is grateful thanks, never payment. At the Last Day Christ will judge all (Matthew 25; Revelation 20), so receive Him now. (Sola gratia, sola fide.)' } }
+          codex: { title: 'Grace Alone', text: 'Ephesians 2:8-10 — "For by grace you have been saved through faith... not a result of works." The whole Atlas runs on this engine: God gives, we receive by living trust — faith alone, never alone (James 2:17) — and our walking is grateful thanks, never payment. At the Last Day Christ will judge all (Matthew 25; Revelation 20), so receive Him now. (Sola gratia, sola fide.)' } },
+        { id: 'scroll-word', x: 5, y: 12, name: 'The First Word', emoji: '📜', questId: 'word' }
       ],
       quests: [
         { id: 'fruit', name: '🍈 First Fruits', giver: 'keeper',
@@ -65,7 +69,11 @@ window.ATLAS = {
         { id: 'animals', name: '🦁 Name the Animals', giver: 'keeper',
           briefing: 'Greet the Lion, the Dove and the Lamb.',
           steps: [{ text: 'Greet the Lion', talk: 'lion' }, { text: 'Greet the Dove', talk: 'dove' }, { text: 'Greet the Lamb', talk: 'lamb' }, { text: 'Tell the Keeper', talk: 'keeper' }],
-          reward: { light: 10, codex: { title: 'Adam Names the Animals', text: 'Genesis 2:19 — God brings every animal to Adam "to see what he would call them." Naming is the first science: observing creation closely.' } } }
+          reward: { light: 10, codex: { title: 'Adam Names the Animals', text: 'Genesis 2:19 — God brings every animal to Adam "to see what he would call them." Naming is the first science: observing creation closely.' } } },
+        { id: 'word', name: '❓ A Gift Before a Command', giver: 'questioner',
+          briefing: 'Hear the question, bring the first word, return.',
+          steps: [{ text: 'Hear the questioner', talk: 'questioner' }, { text: 'Find the first word', need: 1 }, { text: 'Return to the questioner', talk: 'questioner' }],
+          reward: { light: 14, codex: { title: 'A Gift Before a Command', text: 'Genesis 2:16-17 gives the command as a gift first: "You may surely eat of every tree of the garden" — the restriction comes after the generosity, not instead of it. Genesis 3:1 twists it into "Did God actually say...?" The first sin is distrust of God’s character disguised as a question about rules. But the chapter that records the fall also gives the first promise of rescue: the seed of the woman will crush the serpent’s head (Gen 3:15). Scripture introduces evil without presenting it as the final word.' } } }
       ],
       trial: {
         title: '⏳ Order the Days of Creation',
@@ -211,7 +219,10 @@ window.ATLAS = {
           lines: ['Blessed are the curious, for they shall discover.', 'A crowd gathers and they are hungry. Bring 5 baskets — loaves and fishes — and watch.'],
           quest: 'loaves' },
         { id: 'child', x: 11, y: 3, name: 'Child', emoji: '🧒', color: '#f8961e',
-          lines: ['Have you seen my boat? It is the little blue one by the lake!'] }
+          lines: ['Have you seen my boat? It is the little blue one by the lake!'] },
+        { id: 'cynic', x: 33, y: 5, name: 'The Cynic', emoji: '❓', color: '#8d99ae',
+          lines: ['Miracles are stories told by people who want to believe. A dead man stays dead — that is not a debate.', 'You say it happened in public. Bring me the account that names the witnesses — not a legend.'],
+          quest: 'signs' }
       ],
       relics: [
         { id: 'net1', x: 20, y: 9, name: 'Net', emoji: '🥅', questId: 'nets' },
@@ -224,7 +235,8 @@ window.ATLAS = {
         { id: 'fish2', x: 12, y: 8, name: 'Fish', emoji: '🐟', questId: 'loaves' },
         { id: 'fish3', x: 34, y: 6, name: 'Fish', emoji: '🐟', questId: 'loaves' },
         { id: 'scroll-gal', x: 34, y: 20, name: 'Scroll of the Lake', emoji: '📜',
-          codex: { title: 'Sea of Galilee', text: 'A real lake 13 miles long, 700 feet below sea level. Sudden storms funnel through the hills — which is why the disciples feared the waves, and why walking on them stunned them.' } }
+          codex: { title: 'Sea of Galilee', text: 'A real lake 13 miles long, 700 feet below sea level. Sudden storms funnel through the hills — which is why the disciples feared the waves, and why walking on them stunned them.' } },
+        { id: 'scroll-signs', x: 34, y: 10, name: 'The Sign Book', emoji: '📜', questId: 'signs' }
       ],
       quests: [
         { id: 'nets', name: '🥅 Mended Nets', giver: 'peter',
@@ -234,7 +246,11 @@ window.ATLAS = {
         { id: 'loaves', name: '🍞 Loaves & Fishes', giver: 'teacher',
           briefing: 'Gather 5 baskets of food for the crowd.',
           steps: [{ text: 'Gather food', need: 5 }, { text: 'Return to the Teacher', talk: 'teacher' }],
-          reward: { light: 14, codex: { title: 'Five Thousand Fed', text: 'John 6: five loaves and two fish feed 5,000 — with twelve baskets left over. It echoes the manna in the wilderness: God provides, with abundance left to share.' } } }
+          reward: { light: 14, codex: { title: 'Five Thousand Fed', text: 'John 6: five loaves and two fish feed 5,000 — with twelve baskets left over. It echoes the manna in the wilderness: God provides, with abundance left to share.' } } },
+        { id: 'signs', name: '❓ Public Signs', giver: 'cynic',
+          briefing: 'Hear the objection, bring the sign book, return.',
+          steps: [{ text: 'Hear the cynic', talk: 'cynic' }, { text: 'Find the sign book', need: 1 }, { text: 'Return to the cynic', talk: 'cynic' }],
+          reward: { light: 14, codex: { title: 'Public Signs', text: 'Mark 2:1-12: Jesus heals a paralyzed man in a crowded house, in view of opponents who question his authority — and the man walks out carrying his mat. The healing is tied to the claim "your sins are forgiven," which only God can make; Jesus says he does it "so that you may know that the Son of Man has authority on earth to forgive sins." The Gospels present miracles as public signs with witnesses and include the skeptics (Mark 3:22; John 11:47). Faith is not credulity — the question is what you make of the sign. An ancient report cannot be rerun in a laboratory; the claim is about what happened and what it meant.' } } }
       ],
       trial: {
         title: '⏳ Order the Gospel',
