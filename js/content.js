@@ -59,6 +59,8 @@ window.ATLAS = {
           codex: { title: 'The Garden', text: 'Genesis 1–2: God plants a garden in Eden. Four rivers water it. Adam is placed there "to work it and keep it" — the first job in history was gardening!' } },
         { id: 'scroll-grace', x: 28, y: 18, name: 'Scroll of Grace', emoji: '📜',
           codex: { title: 'Grace Alone', text: 'Ephesians 2:8-10 — "For by grace you have been saved through faith... not a result of works." The whole Atlas runs on this engine: God gives, we receive by living trust — faith alone, never alone (James 2:17) — and our walking is grateful thanks, never payment. At the Last Day Christ will judge all (Matthew 25; Revelation 20), so receive Him now. (Sola gratia, sola fide.)' } },
+        { id: 'scroll-image', x: 8, y: 2, name: 'Scroll of the Image', emoji: '📜',
+          codex: { title: 'Made in His Image', text: 'Genesis 1:26-27: humanity is made in God’s image and likeness — not a body like God’s, but a vocation to reflect his character and rule the creation as stewards. The image is given before the fall and is not erased by it (Gen 9:6; James 3:9); it is the ground of human dignity and of the command to love neighbour.' } },
         { id: 'scroll-word', x: 5, y: 12, name: 'The First Word', emoji: '📜', questId: 'word' }
       ],
       quests: [
@@ -147,6 +149,8 @@ window.ATLAS = {
         { id: 'reed3', x: 12, y: 12, name: 'Reed', emoji: '🎋', questId: 'song' },
         { id: 'scroll-ex', x: 33, y: 20, name: 'Scroll of the Sea', emoji: '📜',
           codex: { title: 'The Red Sea', text: 'Exodus 14: the sea parts, Israel walks through on dry ground. The Song of Moses (Exodus 15) is one of the oldest poems in the Bible.' } },
+        { id: 'scroll-passover', x: 7, y: 2, name: 'Scroll of the Passover', emoji: '📜',
+          codex: { title: 'The Passover', text: 'Exodus 12: a lamb is slaughtered, its blood painted on the doorposts, and the households eat in haste. The Passover is a memorial of deliverance, not a payment for it — the blood marks those already belonging to God’s people, and the meal is commanded as a remembrance for generations. It becomes the frame in which Jesus institutes the Lord’s Supper (Luke 22:14-20).' } },
         { id: 'scroll-magicians', x: 6, y: 14, name: 'The Magicians’ Record', emoji: '📜', questId: 'finger' }
       ],
       quests: [
@@ -236,6 +240,8 @@ window.ATLAS = {
         { id: 'fish3', x: 34, y: 6, name: 'Fish', emoji: '🐟', questId: 'loaves' },
         { id: 'scroll-gal', x: 34, y: 20, name: 'Scroll of the Lake', emoji: '📜',
           codex: { title: 'Sea of Galilee', text: 'A real lake 13 miles long, 700 feet below sea level. Sudden storms funnel through the hills — which is why the disciples feared the waves, and why walking on them stunned them.' } },
+        { id: 'scroll-sermon', x: 6, y: 2, name: 'Scroll of the Mount', emoji: '📜',
+          codex: { title: 'Blessed Are the Poor', text: 'Matthew 5-7: the Beatitudes open with those who have nothing to commend them — the poor in spirit, the meek, the persecuted. The kingdom is a gift to receivers, not a wage to earners; yet the same sermon demands a righteousness that exceeds the scribes’ (5:20). Grace and obedience are not rivals in Jesus’ teaching — the tree is known by its fruit (7:16).' } },
         { id: 'scroll-signs', x: 34, y: 10, name: 'The Sign Book', emoji: '📜', questId: 'signs' }
       ],
       quests: [
@@ -504,6 +510,8 @@ window.ATLAS = {
           codex: { title: 'Wind and Fire', text: 'Acts 2: a sound like violent wind, tongues as of fire, and suddenly Galileans speak the tongues of a dozen nations. Three thousand believe in one day — the church’s birthday party.' } },
         { id: 'scroll-chief-end', x: 20, y: 9, name: 'Scroll of the Chief End', emoji: '📜',
           codex: { title: 'Man’s Chief End', text: 'Westminster Shorter Catechism Q1 (1647): "Man’s chief end is to glorify God, and to enjoy Him for ever." Three centuries of Reformed children memorized this first — enjoy is a duty, not a bonus.' } },
+        { id: 'scroll-table', x: 5, y: 2, name: 'Scroll of the Table', emoji: '📜',
+          codex: { title: 'The Lord’s Table', text: '1 Corinthians 11:23-26: Paul hands on what he received — bread broken, cup poured out, a proclamation of the Lord’s death until he comes. The Supper is a memorial and a participation, a family meal for the baptised that looks backward to the cross, inward to the church’s unity, and forward to the kingdom (Matt 26:29).' } },
         { id: 'scroll-creed', x: 6, y: 14, name: 'The Oldest Creed', emoji: '📜', questId: 'resurrection' }
       ],
       quests: [
@@ -671,6 +679,8 @@ window.ATLAS = {
         { id: 'sola4', x: 20, y: 19, name: 'Solus Christus', emoji: '📜', questId: 'solas' },
         { id: 'sola5', x: 33, y: 6, name: 'Soli Deo Gloria', emoji: '📜', questId: 'solas' },
         { id: 'romans1', x: 35, y: 21, name: 'Paul’s Letter', emoji: '📜', questId: 'price' },
+        { id: 'scroll-priesthood', x: 4, y: 2, name: 'Scroll of the Priesthood', emoji: '📜',
+          codex: { title: 'A Royal Priesthood', text: '1 Peter 2:5,9: all believers are living stones and a holy priesthood, set apart to proclaim God’s excellencies. The Reformation recovered this not as a licence to ignore ordained ministry but as the loss of a mediator-caste: Christ is the one priest, and the whole church lives by his priesthood (Heb 7:24-25).' } },
         { id: 'scroll-theses', x: 10, y: 16, name: 'Scroll of Theses', emoji: '📜',
           codex: { title: 'Here I Stand', text: 'October 31, 1517: Luther sends 95 Theses (by tradition posted at Wittenberg) — his first calls for whole-life repentance, turning to Christ. 1521: summoned to Worms, he refuses to recant — "Here I stand" as tradition reports it. 1530: the Augsburg Confession defines Lutheran faith. Many medieval believers loved Christ sincerely amid error; conscience, bound by Scripture, moves empires.' } }
       ],

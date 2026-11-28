@@ -165,23 +165,24 @@ window.atlasFX = (function () {
       g.globalAlpha = 1;
 
       var defs = [
-        { key: 'far', kind: s.far, y: H * 0.60, amp: 22, alpha: 0.55 },
-        { key: 'mid', kind: s.mid, y: H * 0.74, amp: 22, alpha: 0.80 },
-        { key: 'near', kind: s.near, y: H * 0.90, amp: 22, alpha: 0.70 }
+        { key: 'far', kind: s.far, y: H * 0.60, amp: 22, alpha: 0.55, top: H * 0.55, h: H * 0.45 },
+        { key: 'mid', kind: s.mid, y: H * 0.74, amp: 22, alpha: 0.80, top: H * 0.55, h: H * 0.45 },
+        { key: 'near', kind: s.near, y: H * 0.90, amp: 22, alpha: 0.70, top: H * 0.55, h: H * 0.45 }
       ];
       var out = { sky: sky, far: null, mid: null, near: null, cloud: null };
       for (var i = 0; i < defs.length; i++) {
         var d = defs[i], c = document.createElement('canvas');
-        c.width = W + PAD; c.height = H;
+        c.width = W + PAD; c.height = Math.ceil(d.h);
         var cg = c.getContext ? c.getContext('2d') : null;
         if (!cg) continue;
-        cg.save(); cg.translate(Math.sin(0.06 * (i + 1)) * 8 * (i + 1), 0);
+        cg.save();
+        cg.translate(Math.sin(0.06 * (i + 1)) * 8 * (i + 1), -d.top);
         paintBand(cg, W + PAD, H, { kind: d.kind, y: d.y, amp: d.amp, alpha: d.alpha });
         cg.restore();
-        out[d.key] = c;
+        out[d.key] = { img: c, top: d.top, h: d.h };
       }
       // Wide soft cloud band, cached like the silhouettes and drifted by frame.
-      var cc = document.createElement('canvas'); cc.width = W + PAD; cc.height = H;
+      var cc = document.createElement('canvas'); cc.width = W + PAD; cc.height = Math.ceil(H * 0.36);
       var cg2 = cc.getContext ? cc.getContext('2d') : null;
       if (cg2) {
         for (var k = 0; k < 12; k++) {
@@ -191,7 +192,7 @@ window.atlasFX = (function () {
           cg2.save(); cg2.translate(cx, cy); cg2.scale(1, rh / rw); cg2.translate(-cx, -cy);
           cg2.fillStyle = cl; cg2.beginPath(); cg2.arc(cx, cy, rw, 0, 6.2832); cg2.fill(); cg2.restore();
         }
-        out.cloud = cc;
+        out.cloud = { img: cc, top: 0, h: H * 0.36 };
       }
       return out;
     } catch (e) { return null; }
@@ -214,10 +215,10 @@ window.atlasFX = (function () {
     k(g, W, H, b.y, b.amp, b.alpha);
   }
 
-  function blitLayer(g, img, W, H, off) {
-    // Single blit: the cached canvas is PAD wider than the screen, so any
-    // parallax offset still covers the viewport without a wrap pass.
-    try { g.drawImage(img, -PAD / 2 + off, 0, W + PAD, H); } catch (e) {}
+  function blitLayer(g, layer, W, off) {
+    // Single blit of a pre-cropped canvas: only the band's own vertical slice
+    // is filled, and the PAD margin means a shifted blit never needs a wrap.
+    try { g.drawImage(layer.img, -PAD / 2 + off, layer.top, W + PAD, layer.h); } catch (e) {}
   }
 
   function draw(W, H, dt) {
@@ -237,7 +238,7 @@ window.atlasFX = (function () {
         { k: 'near', dx: fx * 132 }
       ];
       for (var bi = 0; bi < bands.length; bi++) {
-        if (layers[bands[bi].k]) blitLayer(g, layers[bands[bi].k], W, H, bands[bi].dx);
+        if (layers[bands[bi].k]) blitLayer(g, layers[bands[bi].k], W, bands[bi].dx);
       }
     }
     // weather is the only per-frame layer

@@ -143,6 +143,14 @@ on the timeline.
 - Added three CSS-only star layers drifting at different speeds plus a slowly turning celestial sphere behind the title card. Depth on the first screen a visitor sees, with no JS frame cost; respects `prefers-reduced-motion`.
 - Verified by screenshot: starfield and sphere visible, card uncluttered, no broken elements. All gates green; perf reruns 32.3/34.5 (the headless gate is noisy — one run dipped to 17.6, the next was 33+).
 
+## v2.3 — ship + polish + depth + perf
+
+- **Shipped:** repo made public, GitHub Pages enabled via API (`build_type: workflow`), deploy job ran and the site serves at `https://neil-down.github.io/atlas-of-ages/` with HTTP 200. Live content verified (all skeptic quest IDs, title starfield, celestial CSS).
+- **Sprites:** actors now have tapered shaded robes, highlight/shade sides, collar, hands, feet and a rim-lit hood instead of flat rectangles.
+- **Depth:** five new source-grounded codex relics — Image of God (Eden), Passover (Egypt), Sermon on the Mount (Galilee), Lord's Table (Church), Royal Priesthood (Reformation).
+- **Perf headroom:** parallax band canvases cropped to their painted vertical slices, so each frame fills ~45% of the previous area per band. No visual change; perf 33.3/36 headless.
+- Verify: validate/depth/pwa/perf/smoke all green; screenshot confirms no band gaps or sprite regressions.
+
 ## Verify
 
 - `npm run validate` — map/content gate (rectangular maps, known tiles, in-bounds spawns, quest references, relic counts, 4-event trials)

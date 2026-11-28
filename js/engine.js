@@ -474,39 +474,67 @@
       const ctx = this.ctx;
       const bob = o.moving ? Math.sin(o.phase) * 2 : Math.sin(this.t * 2 + x) * 0.8;
       const legSwing = o.moving ? Math.sin(o.phase) * 4 : 0;
-      ctx.fillStyle = 'rgba(0,0,0,0.3)';
-      ctx.beginPath(); ctx.ellipse(x, y + 10, 8, 3, 0, 0, 6.2832); ctx.fill();
-      // legs
+      const top = y - 8 + bob * 0.4, hy = y - 15 + bob * 0.4;
+      // soft core shadow (the wider contact shadow is drawn by the world pass)
+      ctx.fillStyle = 'rgba(0,0,0,0.28)';
+      ctx.beginPath(); ctx.ellipse(x, y + 10, 7, 2.5, 0, 0, 6.2832); ctx.fill();
+      // legs and feet
+      const ll = y + 2 + (o.moving ? Math.max(0, legSwing) * 0.4 : 0);
+      const rl = y + 2 + (o.moving ? Math.max(0, -legSwing) * 0.4 : 0);
       ctx.fillStyle = '#3a2e2e';
-      ctx.fillRect(x - 5, y + 2 + (o.moving ? Math.max(0, legSwing) * 0.4 : 0), 4, 8);
-      ctx.fillRect(x + 1, y + 2 + (o.moving ? Math.max(0, -legSwing) * 0.4 : 0), 4, 8);
-      // robe
+      ctx.fillRect(x - 5, ll, 4, 7); ctx.fillRect(x + 1, rl, 4, 7);
+      ctx.fillStyle = '#241c1c';
+      ctx.fillRect(x - 6, ll + 6, 5, 2); ctx.fillRect(x + 1, rl + 6, 5, 2);
+      // robe: tapered body, shaded on the right, lit on the left
       ctx.fillStyle = o.color;
-      ctx.fillRect(x - 7, y - 8 + bob * 0.4, 14, 12);
-      // arms
-      ctx.fillRect(x - 9, y - 6 + (o.moving ? legSwing * 0.3 : 0), 3, 8);
-      ctx.fillRect(x + 6, y - 6 + (o.moving ? -legSwing * 0.3 : 0), 3, 8);
-      // head
+      ctx.beginPath();
+      ctx.moveTo(x - 6, top); ctx.lineTo(x + 6, top);
+      ctx.lineTo(x + 7, top + 12); ctx.lineTo(x - 7, top + 12);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = 'rgba(0,0,0,0.17)';
+      ctx.beginPath(); ctx.moveTo(x + 2, top); ctx.lineTo(x + 6, top);
+      ctx.lineTo(x + 7, top + 12); ctx.lineTo(x + 2, top + 12);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = 'rgba(255,244,214,0.14)';
+      ctx.beginPath(); ctx.moveTo(x - 6, top); ctx.lineTo(x - 3, top);
+      ctx.lineTo(x - 4, top + 12); ctx.lineTo(x - 7, top + 12);
+      ctx.closePath(); ctx.fill();
+      // collar
+      ctx.fillStyle = 'rgba(255,240,205,0.30)';
+      ctx.fillRect(x - 4, top, 8, 2);
+      // arms with hands
+      ctx.fillStyle = o.color;
+      ctx.fillRect(x - 9, top + 2 + (o.moving ? legSwing * 0.3 : 0), 3, 7);
+      ctx.fillRect(x + 6, top + 2 + (o.moving ? -legSwing * 0.3 : 0), 3, 7);
+      ctx.fillStyle = '#e8b98c';
+      ctx.fillRect(x - 9, top + 8 + (o.moving ? legSwing * 0.3 : 0), 3, 2);
+      ctx.fillRect(x + 6, top + 8 + (o.moving ? -legSwing * 0.3 : 0), 3, 2);
+      // head: rounded, with a shaded side
       ctx.fillStyle = '#f1c27d';
-      ctx.fillRect(x - 4, y - 15 + bob * 0.4, 8, 7);
-      // hood or hair
+      ctx.fillRect(x - 4, hy, 8, 7);
+      ctx.fillRect(x - 3, hy - 1, 6, 1);
+      ctx.fillStyle = 'rgba(120,70,40,0.22)';
+      ctx.fillRect(x + 2, hy, 2, 7);
       if (o.hood) {
         ctx.fillStyle = o.hood;
-        ctx.fillRect(x - 5, y - 17 + bob * 0.4, 10, 4);
-        ctx.fillRect(x - 5, y - 17 + bob * 0.4, 2, 9);
-        ctx.fillRect(x + 3, y - 17 + bob * 0.4, 2, 9);
+        ctx.fillRect(x - 5, hy - 2, 10, 4);
+        ctx.fillRect(x - 5, hy - 2, 2, 10);
+        ctx.fillRect(x + 3, hy - 2, 2, 10);
+        ctx.fillStyle = 'rgba(255,244,214,0.22)';
+        ctx.fillRect(x - 5, hy - 2, 10, 1);
       } else {
         ctx.fillStyle = o.hair || '#4a3728';
-        ctx.fillRect(x - 4, y - 16 + bob * 0.4, 8, 3);
+        ctx.fillRect(x - 4, hy - 1, 8, 3);
+        ctx.fillRect(x - 5, hy, 1, 4);
       }
       // facing nub
       ctx.fillStyle = '#222';
       const fx = o.dir === 'l' ? -3 : o.dir === 'r' ? 3 : 0;
       const fy = o.dir === 'u' ? -1 : o.dir === 'd' ? 2 : 0;
-      ctx.fillRect(x + fx - 1, y - 12 + bob * 0.4 + fy, 2, 2);
+      ctx.fillRect(x + fx - 1, hy + 3 + fy, 2, 2);
       if (o.item) {
         ctx.font = '12px serif'; ctx.textAlign = 'center';
-        ctx.fillText(o.item, x + 9, y - 6 + bob * 0.4);
+        ctx.fillText(o.item, x + 9, hy + 9);
       }
     }
 
